@@ -1,8 +1,14 @@
 #!/usr/bin/env bash
 # A stand-in for w4os-api that replays canned replies: the n-th call gets the n-th file of $ENGINE_REPLIES (1.json, 2.json...), and the
 # requests it gets are logged, one JSON document a line, in $ENGINE_LOG; its arguments, one call a line, in $ENGINE_CALLS when it is set.
+# It reads the rc files as the engine's own command does (lib/rc-helpers beside it), when they are there.
+self=$(dirname "${BASH_SOURCE[0]}")
+# shellcheck disable=SC1091
+[[ ! -r "$self/../lib/rc-helpers" ]] || { source "$self/../lib/rc-helpers" && read_rc; }
 dir=${ENGINE_REPLIES:?}
 [[ -n "${ENGINE_CALLS:-}" ]] && printf '%s\n' "$*" >>"$ENGINE_CALLS"
+# The database account it runs with, in $ENGINE_ENV when it is set
+[[ -n "${ENGINE_ENV:-}" ]] && env | grep -E '^OPENSIM_DB_(HOST|USER|PASS)=' | sort >"$ENGINE_ENV"
 n=$(($(cat "$dir/.count" 2>/dev/null || echo 0) + 1))
 echo "$n" >"$dir/.count"
 jq -c . >>"${ENGINE_LOG:?}"

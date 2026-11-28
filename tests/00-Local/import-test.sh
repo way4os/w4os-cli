@@ -13,7 +13,7 @@ function set_up() {
 	WORK="$(mktemp -d)"
 	export HOME="$WORK" OPENSIM_SYSTEM_USER=
 	# What the caller's environment says of the databases is not the test's
-	unset OPENSIM_CONF OPENSIM_RC OPENSIM_DB_ADMIN_USER OPENSIM_DB_ADMIN_PASS OPENSIM_DB_HOST OPENSIM_DB_PORT OPENSIM_DB_NAME OPENSIM_DB_USER OPENSIM_DB_PASS
+	unset OPENSIM_CONF OPENSIM_RC OPENSIM_DB_ADMIN_USER OPENSIM_DB_ADMIN_PASS OPENSIM_DB_HOST OPENSIM_DB_PORT OPENSIM_DB_NAME OPENSIM_DB_USER OPENSIM_DB_PASS W4OS_RC_GIVEN
 	mkdir -p "$WORK/etc"
 	cat >"$WORK/.w4os.conf" <<-INI
 		[Defaults]
@@ -257,6 +257,25 @@ function test_region_add_to_a_simulator_the_grid_has_not_names_the_ones_it_has_t
 
 	assert_contains "speculoos has no simulator sandbox, and nothing names a DB user to make it."$'\n'"Its simulators: speculoos.sandbox_093, speculoos.plaza"$'\n'"Set OPENSIM_DB_USER and OPENSIM_DB_PASS in ~/.opensimrc"$'\n'"opensim region add speculoos sandbox --name $(printf '%q' "Test CLI add") --location $(printf '%q' "1234,5678") --apply" "$said"
 	assert_not_contains "new simulator:" "$said"
+}
+
+function test_the_account_of_the_rc_file_reaches_the_engine_when_nothing_is_typed() {
+	engine_says "$FILES"
+	printf 'export OPENSIM_DB_USER=rc_user\nexport OPENSIM_DB_PASS=rc-pass\n' >"$WORK/.opensimrc"
+
+	ENGINE_ENV="$WORK/env" "$OPENSIM" region add demo alpha --name "Old Garden" >/dev/null 2>&1
+
+	assert_same "OPENSIM_DB_PASS=rc-pass"$'\n'"OPENSIM_DB_USER=rc_user" "$(cat "$WORK/env")"
+}
+
+function test_the_account_typed_before_the_command_wins_over_the_rc_file() {
+	engine_says "$FILES"
+	printf 'export OPENSIM_DB_USER=rc_user\nexport OPENSIM_DB_PASS=rc-pass\n' >"$WORK/.opensimrc"
+
+	ENGINE_ENV="$WORK/env" OPENSIM_DB_USER=typed_user "$OPENSIM" region add demo alpha --name "Old Garden" >/dev/null 2>&1
+
+	# What was typed, and from the file what was not
+	assert_same "OPENSIM_DB_PASS=rc-pass"$'\n'"OPENSIM_DB_USER=typed_user" "$(cat "$WORK/env")"
 }
 
 function test_a_file_to_load_a_region_with_is_one_the_caller_reads() {

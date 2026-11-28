@@ -98,10 +98,24 @@ SCRIPT_DIR=
 if [[ -n "${BASH_SOURCE[0]:-}" && -f "${BASH_SOURCE[0]}" ]]; then
 	SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 fi
+# What the run was given (a variable of the suite typed before the command, or exported in its shell) wins over the rc files, as
+# the engine reads them (lib/rc-helpers): said to the commands started here (W4OS_RC_GIVEN)
+if [[ -z "${W4OS_RC_GIVEN+set}" ]]; then
+	W4OS_RC_GIVEN=$(compgen -e | { grep -E '^(OPENSIM_|DEFAULT_OWNER_|DOTNET_|CONTAINER_CONNECTION$)' || true; } | tr '\n' ' ')
+	export W4OS_RC_GIVEN
+fi
+rc_given=()
+for name in $W4OS_RC_GIVEN; do
+	[[ -z "${!name+set}" ]] || rc_given+=("$name=${!name}")
+done
 for file in "$SCRIPT_DIR/.env" "$OPENSIM_RC_PATH"; do
 	# shellcheck disable=SC1090
 	[[ -n "$file" && -r "$file" ]] && source "$file"
 done
+for name in ${rc_given[@]+"${rc_given[@]}"}; do
+	export "$name"
+done
+unset rc_given name
 # Podman installs are also used by the compatibility suite. Let its ignored
 # config add test repositories, with explicit caller environment taking priority.
 if [[ " ${*:-} " == *" --podman "* && -n "$SCRIPT_DIR" && -r "$SCRIPT_DIR/tests/.env" ]]; then

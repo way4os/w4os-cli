@@ -59,6 +59,8 @@ function test_the_variables_of_archives_debug_and_config_go_to_the_system_user()
 
     assert_contains "OPENSIM_IAR_PASSWORD" "$output"
     # The database account the caller has (its rc file, its command line) goes with it
+    # What the run was given, said to the commands it starts: it wins over their rc files
+    assert_contains "W4OS_RC_GIVEN," "$output"
     assert_contains ",OPENSIM_DB_HOST," "$output"
     assert_contains ",OPENSIM_DB_USER," "$output"
     assert_contains ",OPENSIM_DB_PASS," "$output"

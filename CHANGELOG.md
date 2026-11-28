@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- fix (environment): a variable typed before the command wins over the rc files (OPENSIM_DB_USER=other opensim ...), through sudo too
 - fix (region): a plan that lacks a value names it (estate owner: required), ends in an error, and gives the command that takes it
 - fix (region): add to a simulator the grid has not says the simulators it has, then the command, when no DB user is known
 - fix (cli): a word that is no command is an error (Unknown command), never the usage with a status of 0
