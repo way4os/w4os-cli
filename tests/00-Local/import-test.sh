@@ -66,12 +66,13 @@ function test_plans_several_simulators_together_and_says_what_is_wrong_between_t
 	out=$("$OPENSIM" import --simulator "$WORK/redoutable.ini" --simulator "$WORK/residences.ini" demo 2>&1) || status=$?
 
 	assert_same "[\"$(realpath "$WORK/redoutable.ini")\",\"$(realpath "$WORK/residences.ini")\"]" "$(jq -c '[.data.attributes.simulators[].file]' "$ENGINE_LOG")"
-	assert_contains "Simulator residences (demo.residences) of the grid demo" "$out"
-	assert_contains "Problems, nothing can be written:" "$out"
-	assert_contains "  simulators.1: the port 9250 is also the one of the simulator 1" "$out"
-	# A problem of several lines keeps them, each under its first
-	assert_contains "  simulators.0: the simulator has no name.
-  Give one with --name" "$out"
+	# Each problem by the file it is about, its lines kept; nothing of the plan, nothing to apply
+	assert_contains "--simulator \"$(realpath "$WORK/residences.ini")\": the port 9250 is also the one of the simulator 1" "$out"
+	assert_contains "--simulator \"$(realpath "$WORK/redoutable.ini")\": the simulator has no name.
+Give one with --name" "$out"
+	assert_not_contains "Would write" "$out"
+	assert_not_contains "Nothing written" "$out"
+	assert_not_contains "simulators.1" "$out"
 	assert_not_same "0" "$status"
 }
 
@@ -209,11 +210,12 @@ function test_says_what_is_wrong_with_a_plan() {
 	local said
 	said=$("$OPENSIM" region add demo alpha --name "Old Garden" --existing 2>&1)
 
-	assert_contains "Problems, to settle before it can be written:" "$said"
-	assert_contains "  A simulator of this machine has this region already.
-  Stop it, then take the region out
-  opensim region remove demo Old --apply" "$said"
+	assert_contains "--name \"Old Garden\": A simulator of this machine has this region already.
+Stop it, then take the region out
+opensim region remove demo Old --apply" "$said"
 	assert_not_contains "simulators.0" "$said"
+	assert_not_contains "Would write" "$said"
+	assert_not_contains "Nothing written" "$said"
 }
 
 function test_a_plan_that_lacks_a_value_names_it_and_ends_in_an_error() {
@@ -223,9 +225,56 @@ function test_a_plan_that_lacks_a_value_names_it_and_ends_in_an_error() {
 	said=$("$OPENSIM" region add demo brandnew --name "Other Place" 2>&1) || status=$?
 
 	assert_not_same "0" "$status"
-	assert_contains "Problems, to settle before it can be written:"$'\n'"  estate owner: required" "$said"
+	assert_contains "estate owner: required" "$said"
+	assert_not_contains "Would write" "$said"
 	# The command that takes the owner of the estate of a new simulator
 	assert_contains "opensim simulator add demo brandnew --region $(printf '%q' "Other Place") --owner 'First Last'" "$said"
+}
+
+function test_a_problem_of_a_plan_is_said_with_its_option_and_its_value_and_nothing_is_proposed() {
+	engine_says "$(jq -c '.data.attributes.problems = {"simulators.0.regions.0.name": "too many words (3 max)", "simulators.0.regions.0.location": "not a place: two numbers"}' <<<"$FILES")"
+
+	local said status=0
+	said=$("$OPENSIM" region add demo alpha --name "Test CLI add four" --location 4,x 2>&1) || status=$?
+
+	assert_not_same "0" "$status"
+	assert_contains "--name \"Test CLI add four\": too many words (3 max)"$'\n'"--location \"4,x\": not a place: two numbers" "$said"
+	assert_not_contains "Would write" "$said"
+	assert_not_contains "Nothing written" "$said"
+	assert_not_contains "--apply" "$said"
+	assert_not_contains ".ini" "$said"
+}
+
+function test_simulator_add_says_a_problem_with_the_option_it_is_about() {
+	engine_says "$(jq -c '.data.attributes.problems = {"simulators.0.http_port": "the port 9000 is taken", "simulators.0.regions.0.name": "too many words (3 max)", "simulators.0.name": "invalid", "simulators.0.estate_owner": "required"}' <<<"$FILES")"
+
+	local said status=0
+	said=$("$OPENSIM" simulator add demo "My Sim!" --region "One two three four" --http-port 9000 2>&1) || status=$?
+
+	assert_not_same "0" "$status"
+	assert_contains "--http-port \"9000\": the port 9000 is taken" "$said"
+	assert_contains "--region \"One two three four\": too many words (3 max)" "$said"
+	assert_contains "SIMULATOR \"My Sim!\": invalid" "$said"
+	assert_contains "--owner: required" "$said"
+	assert_not_contains "Would write" "$said"
+	assert_not_contains "--apply" "$said"
+}
+
+function test_a_plan_the_engine_refuses_shows_nothing_to_write() {
+	engine_says '{"type":"about:blank","title":"Invalid request","status":400,"detail":"x is not the address of a web site","code":"invalid-request"}'
+	local said status=0
+	said=$("$OPENSIM" address demo --site x 2>&1) || status=$?
+	assert_not_same "0" "$status"
+	assert_contains "x is not the address of a web site" "$said"
+	assert_not_contains "Nothing written" "$said"
+
+	engine_says '{"type":"about:blank","title":"Invalid request","status":400,"detail":"the backup is of another grid","code":"invalid-request"}'
+	printf 'archive' >"$WORK/alpha.tar.gz"
+	status=0
+	said=$("$OPENSIM" restore "$WORK/alpha.tar.gz" 2>&1) || status=$?
+	assert_not_same "0" "$status"
+	assert_contains "the backup is of another grid" "$said"
+	assert_not_contains "Would write" "$said"
 }
 
 function test_simulator_add_names_what_is_missing_then_its_usage() {

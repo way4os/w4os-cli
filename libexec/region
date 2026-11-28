@@ -110,8 +110,18 @@ setup=$(jq -cn --arg grid "${words[0]}" --arg simulator "${words[1]}" --arg name
 		+ (if $roles != "" then {roles: ($roles | split(","))} else {} end)
 		+ (if $port != "" then {port: ($port | tonumber)} else {} end)]}]}') || die "--size and --port are numbers"
 reply=$(jq -cn --argjson setup "$setup" --arg mode "$mode" '{data: {type: "files", attributes: {setup: $setup, mode: $mode}}}' | setup_file_engine POST /setups/files --data=-)
+# What a problem of the plan is said with: the option as typed, its value
+plan_option name SIMULATOR "${words[1]}"
+plan_option regions.name --name "$name"
+plan_option regions.location --location "$location"
+plan_option regions.size --size "$size"
+plan_option regions.roles --roles "$roles"
+plan_option regions.port --port "$port"
+plan_option regions.oar --oar "$oar"
+plan_option regions.dump --dump "$dump"
+plan_option regions.existing --existing
 # A simulator the grid has not is made, which needs a DB user: refused for the lack of one, the simulators it has are said
-if [[ "$(jq -r '.detail // empty' <<<"$reply" 2>/dev/null)" =~ simulators\.[0-9]+\.database\.(user|password)\ is\ required ]]; then
+if [[ "$(jq -r '.detail // ([.data.attributes.problems[]?] | join("; "))' <<<"$reply" 2>/dev/null)" =~ simulators\.[0-9]+\.database\.(user|password)\ is\ required ]]; then
 	has=$(engine GET "/grids/$(jq -rn --arg v "${words[0]}" '$v | @uri')" </dev/null 2>/dev/null | jq -r '(.data.attributes.simulators // []) | join(", ")' 2>/dev/null) || has=
 	SETUP_NO_ACCOUNT="${words[0]} has no simulator ${words[1]}, and nothing names a DB user to make it."${has:+$'\n'"Its simulators: $has"}
 fi

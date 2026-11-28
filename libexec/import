@@ -168,6 +168,16 @@ if [[ -n "$robust" && -z "$accounts" ]]; then
 	reply=$(engine POST /setups/imports --data=- <<<"$request") || true
 	jq -e '.data.attributes' <<<"$reply" >/dev/null 2>&1 ||
 		die "$(jq -r 'if .detail then .detail else (.title // "the engine did not answer") end' <<<"$reply" 2>/dev/null || printf '%s' "$reply")"
+	# A plan with problems: the problems alone, an error; nothing to write is shown, nothing to apply is proposed
+	index=0
+	for file in ${paths[@]+"${paths[@]}"}; do
+		plan_option "simulators.$index" --simulator "$file"
+		index=$((index + 1))
+	done
+	if plan_has_problems "$reply"; then
+		error "$(plan_problems "$reply")"
+		exit 1
+	fi
 	jq -r --argjson switching "$switch" '
 		def said: (if type == "object" then .detail else . end) | gsub("\n"; "\n  ");
 		.data.attributes |
@@ -190,7 +200,6 @@ if [[ -n "$robust" && -z "$accounts" ]]; then
 		(if ((.backup.remote // []) | length) > 0 then "  Not in it, of another server (its own backups keep them): \(.backup.remote | join(", "))" else empty end),
 		(if ((.simulators.steps // []) | length) > 0 then "Simulators: " + (.simulators.steps | map("\(.simulator) (\(.slug))") | join(", ")) else empty end),
 		(if ((.data // []) | length) > 0 then "Data " + (if .data[0].mode == "copy" then "copied" else "moved" end) + " into this install (not measured first):", (.data[] | "  \(.from) -> \(.to)" + (if .acrossFilesystems then " (across file systems: the move tool copies it)" else "" end)) else empty end),
-		(if ((.problems // {}) | length) > 0 then "Problems, nothing can be written:", (.problems | to_entries[] | "  \(.key): \(.value | gsub("\n"; "\n  "))") else empty end),
 		"",
 		(if .applied then "Written:" else "Would write:" end),
 		((.writes // [])[] | "  \(.)"),
@@ -271,6 +280,16 @@ reply=$(engine POST /setups/imports --data=- <<<"$request") || true
 jq -e '.data.attributes' <<<"$reply" >/dev/null 2>&1 ||
 	die "$(jq -r 'if .detail then .detail else (.title // "the engine did not answer") end' <<<"$reply" 2>/dev/null || printf '%s' "$reply")"
 
+# A plan with problems: the problems alone, an error; nothing to write is shown, nothing to apply is proposed
+index=0
+for file in ${paths[@]+"${paths[@]}"}; do
+	plan_option "simulators.$index" --simulator "$file"
+	index=$((index + 1))
+done
+if plan_has_problems "$reply"; then
+	error "$(plan_problems "$reply")"
+	exit 1
+fi
 # The plan, or what was written: what the engine says, as lines (several simulators: each, then what is wrong between them)
 jq -r '
 	def said: (if type == "object" then .detail else . end) | gsub("\n"; "\n  ");
@@ -290,7 +309,6 @@ jq -r '
 	.data.attributes |
 	if .steps then
 		(.steps[] | step, ""),
-		(if (.problems | length) > 0 then "Problems, nothing can be written:", (.problems | to_entries[] | "  \(.key): \(.value | gsub("\n"; "\n  "))") else empty end),
 		(if .applied then "Written:" else "Would write:" end),
 		(.writes[] | "  \(.)"),
 		"",

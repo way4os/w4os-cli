@@ -292,21 +292,49 @@ setup_file() { # file mode
 }
 
 # The answer of POST /setups/files as lines: each simulator and region, what is written, what is left to do
+# The options of the command by the field of a plan each one gives (PLAN_OPTIONS): what a problem of that field is said with
+PLAN_OPTIONS='{}'
+plan_option() { # field (as the engine names it, without the places in its lists), option, value as typed
+	PLAN_OPTIONS=$(jq -c --arg field "$1" --arg option "$2" --arg value "${3-}" '. + {($field): ($option + (if $value != "" then " \"" + $value + "\"" else "" end))}' <<<"$PLAN_OPTIONS")
+}
+
+# Whether a plan has problems: nothing of it can be written
+plan_has_problems() { # reply
+	jq -e '((.data.attributes.problems // {}) | length) > 0' <<<"$1" >/dev/null 2>&1
+}
+
+# The problems of a plan, one a line (the lines of each kept after it): each with the option it is about and its value as typed,
+# else its field in words; the places of the file the command made are never said
+plan_problems() { # reply
+	jq -r --argjson options "$PLAN_OPTIONS" '(.data.attributes.problems // {}) | to_entries[]
+		| (.key | split(".") | map(select(test("^[0-9]+$") | not)) | join(".") | sub("^simulators\\.?"; "")) as $field
+		| ($options[.key] // $options[$field] // ($field | sub("^.*\\."; "") | gsub("_"; " "))) as $label
+		| (if $label == "" or $label == "file" then "" else $label + ": " end) + .value' <<<"$1"
+}
+
 setup_file_report() { # reply
 	jq -e '.data.attributes' <<<"$1" >/dev/null 2>&1 || die "$(setup_file_refusal "$1")"
+	# A plan with problems: the problems alone, an error; nothing to write is shown, nothing to apply is proposed
+	if plan_has_problems "$1"; then
+		local all
+		all=$(jq -r '[.data.attributes.problems[]] | join("; ")' <<<"$1")
+		if [[ "$all" =~ database\.(user|password)\ is\ required ]]; then
+			error "$(setup_file_refusal "$(jq -cn --arg detail "$all" '{detail: $detail}')")"
+		else
+			error "$(plan_problems "$1")"
+		fi
+		return 1
+	fi
 	jq -r '.data.attributes |
 		"Grid \(.grid)",
 		(.steps[] |
 			(if .kind == "simulator" then "Simulator \(.simulator) (\(.slug)): \(.config), http \(.ports.http), database \(.database.name) @ \(.database.host)" + (if .estate then ", estate \(.estate.name)" + (if .estate.owner then " (\(.estate.owner))" else "" end) else "" end) else "Region of \(.slug):" end),
 			(if .region then "  \(.region.name) at \(.region.location), \(.region.size) m, port \(.region.port)" + (if (.region.roles | length) > 0 then ", " + (.region.roles | join(", ")) else "" end) + (if .region.existing then ", taken over from the grid (UUID \(.region.uuid))" else "" end) + (if .region.oar then ", loaded with \(.region.oar)" elif .region.dump then ", its database made from \(.region.dump)" else "" end) + ": \(.region.file)" else empty end)),
-		(if (.problems // {}) | length > 0 then "Problems, to settle before it can be written:", (.problems | to_entries[] | "  " + (if .value == "required" then (.key | sub("^.*\\."; "") | gsub("_"; " ")) + ": required" else (.value | gsub("\n"; "\n  ")) end)) else empty end),
 		(if .applied then "Written:" else "Would write:" end),
 		(.writes[] | "  \(.)"),
 		"",
 		(if .applied then ((.notes // [])[] | "  \(if type == "object" then .detail else . end | gsub("\n"; "\n  "))") else empty end),
-		(if .applied then ((if (.reminders | length) > 0 then "Then:" else empty end), (.reminders[] | "  \(if type == "object" then .detail else . end)")) elif ((.problems // {}) | length) > 0 then "Nothing written." else "Nothing written.\n\(env.OPENSIM_AGAIN // "Add") --apply" end)' <<<"$1"
-	# A plan with problems is an error: nothing of it can be applied
-	jq -e '((.data.attributes.problems // {}) | length) == 0' <<<"$1" >/dev/null
+		(if .applied then ((if (.reminders | length) > 0 then "Then:" else empty end), (.reminders[] | "  \(if type == "object" then .detail else . end)")) else "Nothing written.\n\(env.OPENSIM_AGAIN // "Add") --apply" end)' <<<"$1"
 }
 
 # What the engine refused a setup file for, in the words of the command: the field paths of the file it was made into never said

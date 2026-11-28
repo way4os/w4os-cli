@@ -51,4 +51,16 @@ setup=$(jq -cn --arg grid "${words[0]}" --arg simulator "${words[1]}" --arg regi
 			+ (if $size != "" then {size: ($size | tonumber)} else {} end)
 			+ (if $roles != "" then {roles: ($roles | split(","))} else {} end)]}]}') || die "--size and --http-port are numbers"
 reply=$(jq -cn --argjson setup "$setup" --arg mode "$mode" '{data: {type: "files", attributes: {setup: $setup, mode: $mode}}}' | setup_file_engine POST /setups/files --data=-)
+# What a problem of the plan is said with: the option as typed, its value
+plan_option name SIMULATOR "${words[1]}"
+plan_option regions.name --region "$region"
+plan_option regions.location --location "$location"
+plan_option regions.size --size "$size"
+plan_option regions.roles --roles "$roles"
+plan_option regions.oar --oar "$oar"
+plan_option regions.dump --dump "$dump"
+plan_option regions.existing --existing
+plan_option http_port --http-port "$http_port"
+plan_option estate_owner --owner "$owner"
+plan_option estate_name --estate "$estate"
 setup_file_report "$reply"
