@@ -759,6 +759,20 @@ function test_the_ownership_step_asks_the_layout_to_follow_what_was_moved_in() {
 	assert_same "--follow" "$(cat "$WORK/layout-calls")"
 }
 
+function test_the_start_at_boot_is_installed_by_its_step_as_the_command_does_it() {
+	local bin=$WORK/sbin
+	mkdir -p "$bin" "$WORK/systemd"
+	printf '#!/usr/bin/env bash\nwhile [[ "$1" == -* ]]; do shift; done\n"$@"\n' >"$bin/sudo"
+	printf '#!/usr/bin/env bash\necho "systemctl $*" >>"%s/calls"\n' "$WORK" >"$bin/systemctl"
+	chmod +x "$bin/sudo" "$bin/systemctl"
+	engine_says '{"data":{"attributes":{"action":"step","step":{"name":"install-service","root":true,"label":"Start at boot","number":1,"count":4,"args":{}},"labels":["Start at boot"],"state":"s9"}}}' "$QUIT"
+	PATH="$bin:$PATH" OPENSIM_SERVICE_KIND=systemd OPENSIM_UNIT_DIR="$WORK/systemd" setup_with >/dev/null 2>&1 || true
+
+	assert_equals next "$(request 2 .button)"
+	assert_file_exists "$WORK/systemd/opensim.service"
+	assert_contains "systemctl enable opensim.service" "$(cat "$WORK/calls")"
+}
+
 function test_a_menu_of_dialog_is_wide_enough_for_its_longest_entry() {
 	local menu
 	make_fake_dialog

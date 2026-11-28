@@ -253,6 +253,15 @@ root_step() { # name, args (JSON), label
 		step_line "$label"
 		make_layout "${roots[@]}" || return 1
 		;;
+	install-service)
+		# The start at boot of an install the package does not start (a clone): the unit of systemd, as root, started so that the
+		# grids of the run are the service's from their first start; on macOS the agent of launchd of the person
+		step_line "$label"
+		"$CLI_ROOT/bin/opensim" service --install </dev/null >/dev/null || return 1
+		if [[ ${OPENSIM_SERVICE_KIND:-$(uname -s)} != Darwin && ${OPENSIM_SERVICE_KIND:-} != launchd && -d /run/systemd/system ]]; then
+			as_root systemctl start opensim || { printf '%s\n' "opensim.service did not start." "systemctl status opensim"; return 1; }
+		fi
+		;;
 	install-dotnet)
 		# The .NET runtime the cores target, by the command that knows what each system has
 		step_line "$label"

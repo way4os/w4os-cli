@@ -9,6 +9,7 @@
  *   run.php stop|restart [--robust] [now] [target...]
  *   run.php console <instance>
  *   run.php install-dotnet [-y] [MAJOR]
+ *   run.php boot unit COMMAND USER GROUP | boot agent COMMAND LOG [PATH]
  *   run.php module enable|disable NAME
  *
  * The engine says what it does on the error output, the answer is on the standard output. The status is 0 for a success, 1 for a
@@ -251,6 +252,25 @@ $command = array_shift($args) ?? '';
 if ($command === 'system-user') {
     $layout = \W4OS\Engine\Config\Layout::resolve();
     echo method_exists($layout, 'runAs') ? $layout->runAs() : $layout->systemUser(), "\n";
+    exit(0);
+}
+// The start at boot as each system runs it: the unit of systemd (boot unit COMMAND USER GROUP), the agent of launchd
+// (boot agent COMMAND LOG [PATH]), written by the engine from its one definition
+if ($command === 'boot') {
+    if (!class_exists(\W4OS\Engine\Runtime\BootService::class)) {
+        fwrite(STDERR, "opensim: this engine has no start at boot to give.\n");
+        exit(1);
+    }
+    try {
+        echo match ((string) ($args[0] ?? '')) {
+            'unit' => \W4OS\Engine\Runtime\BootService::unit((string) ($args[1] ?? ''), (string) ($args[2] ?? ''), (string) ($args[3] ?? '')),
+            'agent' => \W4OS\Engine\Runtime\BootService::agent((string) ($args[1] ?? ''), (string) ($args[2] ?? ''), (string) ($args[3] ?? '')),
+            default => throw new InvalidArgumentException('unit or agent'),
+        };
+    } catch (InvalidArgumentException $error) {
+        fwrite(STDERR, 'opensim: ' . $error->getMessage() . "\n");
+        exit(2);
+    }
     exit(0);
 }
 // Where a component the engine does not carry is on this machine (helpers, site, modules): its place, then where it comes from
