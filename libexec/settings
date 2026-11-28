@@ -15,13 +15,13 @@ while (($#)); do
 		shift 2
 		;;
 	--set=*) sets+=("${1#*=}"); shift ;;
-	-*) die "unknown option $1 (usage: $USAGE)" ;;
+	-*) usage_error "unknown option $1" ;;
 	*) words+=("$1"); shift ;;
 	esac
 done
 ((${#words[@]} >= 1 && ${#words[@]} <= 2)) || die "usage: $USAGE"
 grid=${words[0]} page=${words[1]-}
-((${#sets[@]} == 0)) || [[ -n "$page" ]] || die "--set needs a PAGE (usage: $USAGE)"
+((${#sets[@]} == 0)) || [[ -n "$page" ]] || usage_error "--set needs a PAGE"
 for set in "${sets[@]}"; do
 	[[ "$set" == *=* && "${set%%=*}" != "" ]] || die "--set takes NAME=VALUE, not $set"
 done

@@ -54,7 +54,7 @@ function test_plans_the_change_by_default_and_shows_each_line() {
 	assert_contains '  + BaseHostname = "dev.example.org"' "$out"
 	assert_contains "In the databases:" "$out"
 	assert_contains "  UserAccounts.ServiceURLs (demo@localhost/demo): 11 rows, http://old.example.org:8002 -> http://dev.example.org:8002" "$out"
-	assert_contains "Nothing written: opensim address demo --host dev.example.org --site http://site.example.org:8830 --apply" "$out"
+	assert_contains "Nothing written."$'\n'"opensim address demo --host dev.example.org --site http://site.example.org:8830 --apply" "$out"
 }
 
 function test_applies_with_apply_a_port_as_a_number_and_says_what_to_restart() {
@@ -93,7 +93,7 @@ function test_needs_a_grid_and_something_that_changes() {
 	engine_says "$PLANNED"
 
 	assert_contains "usage: opensim address" "$("$OPENSIM" address 2>&1)"
-	assert_contains "give the --host, the --port, the --site or the --website" "$("$OPENSIM" address demo 2>&1)"
+	assert_contains "nothing to change: give --host, --port, --site or --website."$'\n'"opensim address GRID" "$("$OPENSIM" address demo 2>&1)"
 	assert_contains "--port takes a number" "$("$OPENSIM" address demo --port eighty 2>&1)"
 	assert_file_not_exists "$ENGINE_CALLS"
 }

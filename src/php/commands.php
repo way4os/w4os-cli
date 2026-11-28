@@ -195,7 +195,7 @@ final class Commands
         }
         if ($action === 'revoke' && $what !== '') {
             if (!$keys->revoke($what)) {
-                return self::error('api-key', "no key to revoke called $what (a label or an id: opensim api-key list)");
+                return self::error('api-key', "no key to revoke called $what.\nopensim api-key list");
             }
             fwrite(STDOUT, "$what revoked\n");
 
@@ -258,7 +258,7 @@ final class Commands
             }
             printf("%s: %s\n  %s in %s\n", $set['page'], $set['url'], implode(', ', $set['keys']), $set['file']);
             if ($set['restart'] !== null) {
-                fwrite(STDOUT, "The viewers are told once it restarts: restart {$set['restart']} (opensim restart {$grid->nick()})\n");
+                fwrite(STDOUT, "The viewers are told once {$set['restart']} restarts.\nopensim restart {$grid->nick()}\n");
             }
             return 0;
         }
@@ -272,10 +272,10 @@ final class Commands
             try {
                 $snippet = Snippets::api($words[0] ?? '', $grid->nick(), $options['docroot'], $socket, $port);
             } catch (\InvalidArgumentException $e) {
-                return self::error('web', $e->getMessage() . ' (usage: opensim web [GRID] api caddy|nginx|apache [--socket PATH] [--port N] [--web-group GROUP])', 2);
+                return self::error('web', $e->getMessage() . "\nopensim web [GRID] api caddy|nginx|apache [--socket PATH] [--port N] [--web-group GROUP]", 2);
             }
             fwrite(STDOUT, Snippets::pool($user, $group, $socket) . "\n" . $snippet);
-            fwrite(STDOUT, "\nThen a key for the site (opensim api-key create SITE), and in the site: engine remote, api_url http://127.0.0.1:$port/api, that key.\n");
+            fwrite(STDOUT, "\nThen a key for the site, and in the site: engine remote, api_url http://127.0.0.1:$port/api, that key.\nopensim api-key create SITE\n");
 
             return 0;
         }
@@ -340,7 +340,7 @@ final class Commands
         foreach ($pages as $page) {
             printf("  %-15s %-55s %s (%s)\n", $page['page'], $page['url'] ?? '(none)', $page['servedBy'] ?? '-', $page['source'] ?? '-');
         }
-        fwrite(STDOUT, "\nThe web server needs: opensim web {$grid->nick()} snippet <caddy|nginx|apache> [--prefix /PATH] (paths --outside /PATH)\n");
+        fwrite(STDOUT, "\nThe web server needs its snippet, and the paths of the helpers outside a prefix.\nopensim web {$grid->nick()} snippet <caddy|nginx|apache> [--prefix /PATH]\nopensim web {$grid->nick()} paths --outside /PATH\n");
         return 0;
     }
 
@@ -426,7 +426,7 @@ final class Commands
             $grid = $grids[0];
         }
         if ($grid === null) {
-            return self::error('ban', $grids === [] ? 'no local grid' : 'select a grid: opensim ban <grid> NAME|UUID... (' . implode(', ', $nicks) . ')', 2);
+            return self::error('ban', $grids === [] ? 'no local grid' : 'several grids here: ' . implode(', ', $nicks) . ".\nopensim ban <grid> NAME|UUID...", 2);
         }
         if ($words === [] || $output === '') {
             return self::error('ban', 'usage: opensim ban [GRID] NAME|UUID... [--output DIR]', 2);
@@ -572,11 +572,11 @@ final class Commands
             }
             $console = $instance->console();
             if (!$console instanceof \W4OS\Engine\Console\RestConsole) {
-                return self::error('rest', "$name has no remote console: opensim console $name");
+                return self::error('rest', "$name has no remote console.\nopensim console $name");
             }
             $lines = $console->lines([$line]);
             if ($lines === null) {
-                return self::error('rest', "$name does not answer on its remote console: is it running?");
+                return self::error('rest', "$name does not answer on its remote console.\nopensim status");
             }
             foreach ($lines as $text) {
                 echo \W4OS\Engine\Text\Secrets::mask((string) $text), "\n";

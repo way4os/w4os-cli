@@ -33,7 +33,7 @@ while (($#)); do
 		esac
 		shift 2
 		;;
-	-*) die "unknown option $1 (usage: $USAGE)" ;;
+	-*) usage_error "unknown option $1" ;;
 	*) words+=("$1"); shift ;;
 	esac
 done

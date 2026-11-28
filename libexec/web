@@ -24,12 +24,12 @@ install_api() { # grid, then the options of web (api caddy|apache)
 		text=$(run web "$@") || exit
 	fi
 	pools=$(ls -d "$php"/*/fpm/pool.d 2>/dev/null | sort -V | tail -n 1)
-	[[ -n "$pools" ]] || die "no PHP-FPM on this machine (apt install php-fpm)"
+	[[ -n "$pools" ]] || die "No PHP-FPM on this machine."$'\n'"sudo apt install php-fpm"
 	version=$(basename "$(dirname "$(dirname "$pools")")")
 	case $server in
 	caddy)
 		import=$(sed -n 's/^[[:space:]]*import[[:space:]]\{1,\}\([^[:space:]]*\*[^[:space:]]*\).*/\1/p' "$etc/Caddyfile" 2>/dev/null | head -n 1)
-		[[ -n "$import" ]] || die "$etc/Caddyfile imports no folder of sites (import sites/*)"
+		[[ -n "$import" ]] || die "$etc/Caddyfile imports no folder of sites."$'\n'"Add this line to it:"$'\n'"import sites/*"
 		dir=$(dirname "$import")
 		[[ "$dir" == /* ]] || dir="$etc/${dir#./}"
 		suffix=$(basename "$import")
@@ -42,10 +42,10 @@ install_api() { # grid, then the options of web (api caddy|apache)
 		;;
 	*) die "the engine API is installed for caddy or apache" ;;
 	esac
-	mkdir -p "$dir" || die "cannot write in $dir: run it as root (sudo)"
+	mkdir -p "$dir" || die "Cannot write in $dir."$'\n'"${OPENSIM_AGAIN:+sudo $OPENSIM_AGAIN}"
 	# The pools of the suite, the API's and the helpers', written by the engine; their sockets for the group of the web server
 	written=$(W4OS_PHP_ETC=$php php "$(dirname "$OPENSIM_API")/opensim-pools.php" --web-group "${group:-$(web_group "$server")}") ||
-		die "cannot write the pools of PHP-FPM in $pools: run it as root (sudo)"
+		die "Cannot write the pools of PHP-FPM in $pools."$'\n'"${OPENSIM_AGAIN:+sudo $OPENSIM_AGAIN}"
 	{
 		echo "# The engine API of the grid $grid, for the sites of this machine only (opensim web $grid api $server --install)"
 		if [[ "$server" == caddy ]]; then
@@ -53,7 +53,7 @@ install_api() { # grid, then the options of web (api caddy|apache)
 		else
 			sed -n '/^Listen 127\.0\.0\.1:/,/^<\/VirtualHost>$/p' <<<"$text"
 		fi
-	} >"$file" || die "cannot write $file: run it as root (sudo)"
+	} >"$file" || die "Cannot write $file."$'\n'"${OPENSIM_AGAIN:+sudo $OPENSIM_AGAIN}"
 	if [[ "$server" == caddy ]]; then
 		said=$(caddy validate --config "$etc/Caddyfile" --adapter caddyfile 2>&1) || { rm -f "$file"; die "Caddy refuses the listener of the engine API: $said"; }
 		api="$(sed -n 's/^\(http:\/\/127\.0\.0\.1:[0-9]*\) {$/\1/p' "$file")/api"
@@ -72,7 +72,7 @@ install_api() { # grid, then the options of web (api caddy|apache)
 		if [[ "$server" == caddy ]]; then systemctl reload caddy; else systemctl reload apache2; fi || die "the web server did not reload with $file"
 	else
 		# Without systemd (a container): the running ones told to read their config again
-		pkill -USR2 -f "php-fpm: master process" || die "PHP-FPM does not run: the pools are in $pools, start php-fpm$version"
+		pkill -USR2 -f "php-fpm: master process" || die "PHP-FPM does not run. Its pools are in $pools."$'\n'"Start php-fpm$version"
 		if [[ "$server" == caddy ]]; then
 			caddy reload --config "$etc/Caddyfile" --adapter caddyfile >/dev/null 2>&1
 		else
@@ -85,7 +85,7 @@ install_api() { # grid, then the options of web (api caddy|apache)
 		[[ "$code" == 000 || "$code" == 502 || "$code" == 503 ]] || break
 		sleep 1
 	done
-	[[ "$code" != 000 && "$code" != 502 && "$code" != 503 ]] || die "the engine API does not answer at $api (HTTP $code): see the log of php$version-fpm"
+	[[ "$code" != 000 && "$code" != 502 && "$code" != 503 ]] || die "The engine API does not answer at $api: HTTP $code."$'\n'"See the log of php$version-fpm"
 	say "✓ Engine API: $api"
 }
 
@@ -144,8 +144,8 @@ install_site() { # grid [edit: the files of the sites of Apache may be given the
 	detail=$(engine GET "/grids/$grid" 2>/dev/null) || die "there is no grid $grid here"
 	address=$(jq -r '.data.attributes.site // empty' <<<"$detail")
 	name=$(jq -r '.data.attributes.name // empty' <<<"$detail")
-	[[ -n "$address" ]] || die "$grid has no Quick Start website (its setup did not choose one)"
-	site_found || die "w4os-site is not installed (apt install w4os-site)"
+	[[ -n "$address" ]] || die "$grid has no Quick Start website: its setup did not choose one."$'\n'"opensim web $grid site --install --address URL"
+	site_found || die "w4os-site is not installed."$'\n'"sudo apt install w4os-site"
 	server=$(web_server) || die "no Caddy nor Apache on this machine: the Quick Start website is put beside a site of one of them"
 	host=$(sed -E 's#^([a-z]+://[^/:]+).*#\1#' <<<"$address")
 	prefix=$(sed -E 's#^[a-z]+://[^/]+##; s#/$##' <<<"$address")
@@ -159,7 +159,7 @@ install_site() { # grid [edit: the files of the sites of Apache may be given the
 		local modules
 		modules=$(site web apache --host "$host" --prefix "$prefix" --modules 2>/dev/null | paste -sd, - | sed 's/,/, /g')
 		if [[ -z "$edit" ]]; then
-			[[ -t 0 ]] || die "the website needs one line in $files${modules:+ and the modules $modules of Apache}: give --edit-vhosts"
+			[[ -t 0 ]] || die "The website needs one line in $files${modules:+ and the modules $modules of Apache}."$'\n'"${OPENSIM_AGAIN:-opensim web $grid site --install} --edit-vhosts"
 			read -r -p "Add one line to $files${modules:+ and enable the modules $modules of Apache}? [Y/n] " edit
 			[[ -z "$edit" || "$edit" == [yY]* ]] || die "the website is not installed: it needs that line"
 		fi

@@ -14,9 +14,9 @@ source= mode=plan
 while (($#)); do
 	case "$1" in
 	--apply) mode=apply; shift ;;
-	-*) die "unknown option $1 (usage: $USAGE)" ;;
+	-*) usage_error "unknown option $1" ;;
 	*)
-		[[ -z "$source" ]] || die "one backup only (usage: $USAGE)"
+		[[ -z "$source" ]] || usage_error "one backup only"
 		source=$1
 		shift
 		;;
@@ -44,4 +44,4 @@ jq -r '.data.attributes |
 	(.writes[] | "  \(.)"),
 	(if (.kept | length) > 0 then "Kept as they are here:", (.kept[] | "  \(.)") else empty end),
 	"",
-	(if .applied then ("Then:", (.reminders[] | "  \(if type == "object" then .detail else . end | gsub("\n"; "\n  "))")) else "Nothing written. Add --apply." end)' <<<"$reply"
+	(if .applied then ("Then:", (.reminders[] | "  \(if type == "object" then .detail else . end | gsub("\n"; "\n  "))")) else "Nothing written.\n\(env.OPENSIM_AGAIN // "Add") --apply" end)' <<<"$reply"

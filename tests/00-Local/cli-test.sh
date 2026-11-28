@@ -231,7 +231,7 @@ function test_web_api_install_gives_the_sockets_to_the_group_apache_runs_as() {
 
 function test_web_set_writes_the_one_key_of_a_page_and_says_robust_must_restart() {
 	make_test_grid
-	assert_exec "'$OPENSIM' web tender_tern set search https://site.example.org/search" --stdout-contains 'restart Robust'
+	assert_exec "'$OPENSIM' web tender_tern set search https://site.example.org/search" --stdout-contains 'opensim restart tender_tern'
 	assert_file_contains "$WORK/etc/opensim/grids/tender_tern/Robust.ini" 'search = "https://site.example.org/search"'
 }
 

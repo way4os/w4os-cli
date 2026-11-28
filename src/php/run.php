@@ -38,7 +38,7 @@ foreach ([__DIR__ . '/../../vendor/autoload.php', __DIR__ . '/../../../../autolo
     }
 }
 if (!class_exists(OpenSim::class)) {
-    fwrite(STDERR, "opensim: the engine is not installed (composer install)\n");
+    fwrite(STDERR, "opensim: the engine is not installed.\ncd " . dirname(__DIR__, 2) . " && composer install\n");
     exit(2);
 }
 
@@ -218,16 +218,16 @@ function render(Status $status, array $modules = [], ?\W4OS\Engine\Runtime\Runti
 
     $text .= sprintf("%s - %s - cpu %.1f%% - mem %.1f%% - rss %d\n", $line, $people, $t['cpu'], $t['memory'], $t['rss']);
     foreach ($status->brokenGridInfo() as $name => $broken) {
-        $text .= "$name answers get_grid_info with what the viewers refuse ({$broken['defect']}): OpenSim's grid info cannot send non-ASCII characters."
-            . " Fix: opensim settings $name grid --set gridName=" . escapeshellarg($broken['gridName']) . ", then opensim restart $name\n";
+        $text .= "$name answers get_grid_info with what the viewers refuse, {$broken['defect']}: OpenSim's grid info cannot send non-ASCII characters.\n"
+            . "opensim settings $name grid --set gridName=" . escapeshellarg($broken['gridName']) . "\nopensim restart $name\n";
     }
     foreach ($probe === null ? [] : $status->wrongRuntimes($probe) as $name => $runtime) {
-        $text .= "$name runs on .NET {$runtime['running']}, its core targets .NET {$runtime['target']}: its asset cache keeps nothing (grey skins)."
-            . " Fix: sudo opensim install-dotnet {$runtime['target']}, then opensim restart $name\n";
+        $text .= "$name runs on .NET {$runtime['running']}, its core targets .NET {$runtime['target']}: its asset cache keeps nothing, skins stay grey.\n"
+            . "sudo opensim install-dotnet {$runtime['target']}\nopensim restart $name\n";
     }
     foreach ($status->unconfigured($modules) as $module => $names) {
         $text .= "$module is installed but not configured, off for: " . implode(', ', $names)
-            . (strtolower($module) === 'gloebit' ? ' (set gloebitKey and gloebitSecret: opensim settings GRID economy)' : '') . "\n";
+            . (strtolower($module) === 'gloebit' ? "\nopensim settings GRID economy --set gloebitKey=KEY --set gloebitSecret=SECRET" : '') . "\n";
     }
 
     return $text;
@@ -385,7 +385,7 @@ switch ($command) {
         $on = $action === 'enable';
         $changed = (new \W4OS\Engine\Config\PackagedProfiles($conf))->enableModule($name, $on);
         echo $changed
-            ? 'Module ' . strtolower($name) . ($on ? ' enabled' : ' disabled') . " for the install ($conf): the simulators take it at their next start (opensim restart)\n"
+            ? 'Module ' . strtolower($name) . ($on ? ' enabled' : ' disabled') . " for the install: $conf. The simulators take it at their next start.\nopensim restart\n"
             : 'Module ' . strtolower($name) . ($on ? ' was enabled already' : ' was not enabled') . "\n";
         exit(0);
     case 'install-dotnet':
@@ -396,7 +396,7 @@ switch ($command) {
         // The major given, else the ones the cores installed target: each core runs on its own, never a newer one
         $majors = isset($words[0]) ? [(int) $words[0]] : \W4OS\Engine\Runtime\Core::dotnetMajors(\W4OS\Engine\Config\Layout::resolve()->coreRoot());
         if ($majors === []) {
-            echo "No .NET core installed: nothing to install (opensim install-dotnet MAJOR installs a runtime)\n";
+            echo "No .NET core installed: nothing to install.\nopensim install-dotnet MAJOR\n";
             exit(0);
         }
         // Every question gets its default: the command asks nothing

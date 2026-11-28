@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- change (messages): the other commands say what is wrong, then each command on its own line; a plan gives its command again with --apply
 - change (messages): a problem of a plan keeps its lines: its commands under its first line, each on its own
 - change (messages): a reminder of the engine keeps its lines: its commands under its first line, each on its own
 - new (setup): the root step install-service installs the start at boot of a clone and starts its service

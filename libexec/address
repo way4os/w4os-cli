@@ -10,12 +10,12 @@ grid= host= port= site= website= websiteSet= mode=plan
 while (($#)); do
 	case "$1" in
 	--host | --port | --site)
-		(($# > 1)) || die "$1 requires a value (usage: $USAGE)"
+		(($# > 1)) || usage_error "$1 requires a value"
 		printf -v "${1#--}" '%s' "$2"
 		shift 2
 		;;
 	--website)
-		(($# > 1)) || die "$1 requires a value (usage: $USAGE)"
+		(($# > 1)) || usage_error "$1 requires a value"
 		website=$2 websiteSet=yes
 		shift 2
 		;;
@@ -26,7 +26,7 @@ while (($#)); do
 		shift
 		;;
 	--apply) mode=apply; shift ;;
-	-*) die "unknown option $1 (usage: $USAGE)" ;;
+	-*) usage_error "unknown option $1" ;;
 	*)
 		[[ -z "$grid" ]] || die "usage: $USAGE"
 		grid=$1
@@ -35,7 +35,7 @@ while (($#)); do
 	esac
 done
 [[ -n "$grid" ]] || die "usage: $USAGE"
-[[ -n "$host$port$site$websiteSet" ]] || die "give the --host, the --port, the --site or the --website that changes (usage: $USAGE)"
+[[ -n "$host$port$site$websiteSet" ]] || usage_error "nothing to change: give --host, --port, --site or --website"
 [[ -z "$port" || "$port" =~ ^[0-9]+$ ]] || die "--port takes a number, not $port"
 
 body=$(jq -cn --arg host "$host" --arg port "$port" --arg site "$site" --arg website "$website" --arg websiteSet "$websiteSet" --arg mode "$mode" '{data: {type: "address", attributes: (
@@ -56,7 +56,8 @@ jq -r '.data.attributes as $a
 	  (if (($a.rows // []) | length) > 0 then "", "In the databases:", ($a.rows[] | "  \(.table).\(.column) (\(.database)): \(.rows) row\(if .rows > 1 then "s" else "" end), \(.before) -> \(.after)") else empty end)' <<<"$reply"
 if [[ "$mode" == plan ]]; then
 	say ""
-	say "Nothing written: opensim address $grid${host:+ --host $host}${port:+ --port $port}${site:+ --site $site}${websiteSet:+ --website $website} --apply"
+	say "Nothing written."
+	say "opensim address $grid${host:+ --host $host}${port:+ --port $port}${site:+ --site $site}${websiteSet:+ --website $website} --apply"
 else
 	jq -r '(.meta.reminders // [])[] | "- \(.detail | gsub("\n"; "\n  "))"' <<<"$reply"
 fi

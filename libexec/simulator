@@ -20,15 +20,15 @@ while (($#)); do
 		;;
 	--existing) existing=yes; shift ;;
 	--apply) mode=apply; shift ;;
-	-*) die "unknown option $1 (usage: $USAGE)" ;;
+	-*) usage_error "unknown option $1" ;;
 	*) words+=("$1"); shift ;;
 	esac
 done
 # What is missing named first, then the usage
-((${#words[@]} >= 1)) || die "simulator add: GRID is missing (usage: $USAGE)"
-((${#words[@]} >= 2)) || die "simulator add: NAME is missing (usage: $USAGE)"
-((${#words[@]} == 2)) || die "simulator add: one GRID and one NAME, then the options (usage: $USAGE)"
-[[ -n "$region" ]] || die "simulator add: --region NAME is missing (usage: $USAGE)"
+((${#words[@]} >= 1)) || usage_error "simulator add: GRID is missing"
+((${#words[@]} >= 2)) || usage_error "simulator add: NAME is missing"
+((${#words[@]} == 2)) || usage_error "simulator add: one GRID and one NAME, then the options"
+[[ -n "$region" ]] || usage_error "simulator add: --region NAME is missing"
 # The password of the administrator: from the environment, else asked at the terminal, never on the command line
 db_admin_password=${OPENSIM_DB_ADMIN_PASS:-}
 if [[ -n "$db_admin" && -z "$db_admin_password" && -r /dev/tty ]]; then
