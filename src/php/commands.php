@@ -88,13 +88,8 @@ final class Commands
             return 2;
         }
         $grids = Grid::all($environment)->items();
-        $grid = null;
-        foreach ($grids as $candidate) {
-            if (strcasecmp($candidate->nick(), $args[0]) === 0) {
-                $grid = $candidate;
-                break;
-            }
-        }
+        // A grid by its nick; with a feature after it, by its name too as a person writes it
+        $grid = Grid::find($environment, $args[0]) ?? (isset($args[1]) ? Grid::called($environment, $args[0]) : null);
         if ($grid !== null && isset($args[1]) && ($option = (new GridOptions($grid))->resolve($args[1])) !== null) {
             $more = array_slice($args, 2);
             $variant = isset($more[0]) && !str_contains($more[0], '/') ? strtolower(array_shift($more)) : '';
@@ -243,7 +238,8 @@ final class Commands
         if ($options['grid'] === '' && count($grids) === 1) {
             $options['grid'] = (string) array_key_first($grids);
         }
-        $grid = $grids[$options['grid']] ?? null;
+        // By its nick, or by its name as a person writes it
+        $grid = $grids[$options['grid']] ?? ($options['grid'] === '' ? null : ($grids[(string) Grid::called($environment, $options['grid'])?->nick()] ?? null));
         if ($grid === null) {
             return self::error('web', $grids === [] ? 'no local grid' : 'select a grid: ' . implode(', ', array_keys($grids)), 2);
         }
@@ -385,7 +381,7 @@ final class Commands
         if ($nick === '' || $wish === null || $count < 1 || count($words) > 3) {
             return self::error('next', 'usage: opensim next <grid> location [X,Y] [COUNT] [-e X,Y]', 2);
         }
-        $grid = Grid::find($environment, $nick);
+        $grid = Grid::called($environment, $nick);
         if ($grid === null) return self::error('next', "no grid named '$nick'");
         $known = (new GridRegistry(new DatabaseService(new NullUi())))->locations($grid);
         foreach ($exclude as $place) {
@@ -420,8 +416,11 @@ final class Commands
         $grids = array_values(array_filter(Grid::all($environment)->items(), static fn(Grid $grid): bool => !$grid->isRemote()));
         $nicks = array_map(static fn(Grid $grid): string => $grid->nick(), $grids);
         $grid = null;
-        if ($words !== [] && in_array($words[0], $nicks, true)) {
-            $grid = $grids[array_search(array_shift($words), $nicks, true)];
+        // Its first word a grid of this machine, by its nick or by its name: else the words are the avatars
+        $named = $words === [] || preg_match('/^[0-9a-f-]{36}$/i', $words[0]) === 1 ? null : Grid::called($environment, $words[0])?->nick();
+        if ($named !== null && in_array($named, $nicks, true)) {
+            array_shift($words);
+            $grid = $grids[array_search($named, $nicks, true)];
         } elseif (count($grids) === 1) {
             $grid = $grids[0];
         }

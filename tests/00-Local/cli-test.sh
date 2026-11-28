@@ -134,6 +134,14 @@ function test_next_location_uses_grid_center() {
 	assert_exec "'$OPENSIM' next tender_tern location" --stdout '8002,8002'
 }
 
+function test_a_grid_is_named_by_its_nick_or_by_its_name() {
+	make_test_grid
+	assert_exec "'$OPENSIM' next 'Tender Tern' location" --stdout '8002,8002'
+	assert_exec "'$OPENSIM' next tendertern location" --stdout '8002,8002'
+	assert_exec "'$OPENSIM' web 'tender tern'" --stdout-contains 'Grid:      tender_tern'
+	assert_exec "'$OPENSIM' next 'No Such Grid' location" --exit 1 --stderr-contains "no grid named 'No Such Grid'"
+}
+
 function test_web_reports_missing_grid() {
 	assert_exec "'$OPENSIM' web" --exit 2 --stderr-contains 'no local grid'
 }
