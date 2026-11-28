@@ -4,7 +4,7 @@
 # With --install, --remove or --print: the start at boot of an install that is not the package's (a clone), as the engine
 # defines it: the unit of systemd (as root), on macOS the agent of launchd of the person.
 
-USAGE="opensim service [--install | --remove | --print]"
+USAGE='opensim service [--install | --remove | --print]'
 HELP="Runs the launch master of opensim.service in the foreground: it listens on /run/opensim/launch.sock and starts the instances it is asked to, as children of the service. Run by systemd (systemctl start opensim), not by hand. From a clone, --install makes the grids start at boot (the unit of systemd, as root; on macOS an agent of launchd, at login), --remove takes that away, --print shows what --install writes."
 
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")")/../src/lib/common"

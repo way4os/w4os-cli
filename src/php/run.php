@@ -336,7 +336,7 @@ switch ($command) {
         $instance = $name === '' ? null : OpenSim::instance($engine, $name);
         if ($instance === null) {
             $engine->reporter->error(
-                $name === '' ? 'usage: opensim console <instance>' : "no ini file found for $name",
+                $name === '' ? 'usage: opensim console INSTANCE' : "no ini file found for $name",
             );
             exit(1);
         }

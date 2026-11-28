@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # opensim address: the address of a grid (its host, its public port, its web site) changed in every file of it, through the engine.
 
-USAGE="opensim address GRID [--host HOST] [--port PORT] [--site URL] [--website URL] [--apply]"
+USAGE='opensim address GRID [--host HOST] [--port PORT] [--site URL] [--website URL] [--apply]
+       GRID: the nick of a grid or its name'
 HELP="Changes the address of the grid GRID at once in every file of it on this machine: its host and its public port (the login URI, host:port), its web site (http:// or https://), each given only when it changes. Robust's constants and ConsoleHost, the addresses under the old ones in the ini files of the grid and of its simulators, the regions' ExternalHostName (SYSTEMIP or the old host), the places of its list of destinations, setup.json, the web-server files, and the addresses its databases keep (the services of its accounts, its search, its picks: each column with the rows it changes). --website changes the address of its Quick Start website alone (http:// or https://, empty for none): no other address of the grid follows it, nothing restarts. Without --apply, shows each line that would change and writes nothing; with it, writes them, then the grid and its simulators are restarted (opensim restart GRID --simulators)."
 
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")")/../src/lib/common"

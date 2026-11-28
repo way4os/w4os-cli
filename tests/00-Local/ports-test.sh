@@ -116,6 +116,7 @@ function test_ports_help_and_completion_are_available() {
 	assert_exec "'$OPENSIM' ports --help >'$WORK/help'"
 	assert_contains --publish "$(cat "$WORK/help")"
 	assert_contains --ufw "$(cat "$WORK/help")"
+	export OPENSIM_CLI_ROOT="$(dirname "$OPENSIM")/.."
 	source "$(dirname "$OPENSIM")/../share/bash-completion/opensim"
 	COMP_WORDS=(opensim por) COMP_CWORD=1
 	_opensim

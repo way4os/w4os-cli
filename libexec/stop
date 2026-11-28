@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # opensim stop: Stops grids (their simulators, then their Robust) and simulators, warning their users unless 'now'.
 
-USAGE="opensim stop [-hqv] [--robust] [now] [target...]"
+USAGE='opensim stop [-hqv] [--robust] [now] [INSTANCE...]'
 HELP="Stops grids (their simulators, then their Robust) and simulators, warning their users unless 'now'. --robust: the Robust of a grid alone."
 
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")")/../src/lib/common"

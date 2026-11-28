@@ -2,6 +2,8 @@
 
 ### Unreleased
 
+- fix (completion): each argument completed by what it is (grid, simulator of that grid, region, instance, file), options from the usage
+- change (usage): one form a line, each value named for what it is, a name of several words in quotes; GRID: its nick or its name
 - new (grids): every command that takes a grid takes its nick or its name ("Kimbe Test"), by the engine's own lookup
 - fix (plans): a plan with problems says them alone, each with its option and its value; nothing to write, nothing to apply, an error
 - fix (environment): a variable typed before the command wins over the rc files (OPENSIM_DB_USER=other opensim ...), through sudo too

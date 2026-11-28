@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 # opensim web: show, check, or print web-server snippets for a grid.
 
-USAGE="opensim web [GRID] [show|check|snippet caddy|nginx|apache|api caddy|nginx|apache [--install]|site --install [--address URL] [--edit-vhosts]|site --vhosts|set PAGE URL] [options]"
+USAGE='opensim web [GRID] [show|check]
+       opensim web [GRID] snippet caddy|nginx|apache [--prefix /PATH] [--docroot DIR]
+       opensim web [GRID] paths --outside /PATH
+       opensim web [GRID] api caddy|nginx|apache [--install] [--socket PATH] [--port N] [--web-group GROUP] [--docroot DIR]
+       opensim web [GRID] site --install [--address URL] [--edit-vhosts]
+       opensim web [GRID] site --vhosts
+       opensim web [GRID] set PAGE URL
+       GRID: the nick of a grid or its name'
 HELP="Show grid web services and who serves each page (the helpers under their base, the site elsewhere), check their URLs, print a server snippet, or set the address of a page (helpers, search, profile, guide, welcome, status, directory). api prints what serves the engine API to the sites of this machine as the user of the instances: a PHP-FPM pool of its own, and a listener on 127.0.0.1 for its paths only (the site then uses engine remote with a key); api caddy --install writes both (the pool in PHP-FPM, the listener in the sites Caddy imports) and reloads them; site --install puts the Quick Start website of the grid at the address its setup chose (--address another one, kept alone: no other address of the grid follows it) (the engine API, the site connected to it, its file beside the site of the host; for Apache, one line in each site serving the host, asked, or --edit-vhosts); site --vhosts names those files. Options: --docroot DIR, --socket PATH, --port N, --web-group GROUP."
 
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")")/../src/lib/common"

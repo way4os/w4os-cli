@@ -440,6 +440,7 @@ function test_completion_knows_every_command_and_the_grids() {
 	mkdir -p "$WORK/etc/opensim/grids/tender_tern/sims" "$WORK/etc/opensim/opensim.d"
 	touch "$WORK/etc/opensim/grids/tender_tern/sims/tender_tern.welcome.ini"
 	# shellcheck disable=SC1091
+	export OPENSIM_CLI_ROOT="$(dirname "$OPENSIM")/.."
 	source "$(dirname "$OPENSIM")/../share/bash-completion/opensim"
 	local commands
 	commands=$(sed -n 's/^COMMANDOPTS=//p' "$OPENSIM" | tr ',' '\n' | sort)
@@ -449,6 +450,8 @@ function test_completion_knows_every_command_and_the_grids() {
 	COMP_WORDS=(opensim import '') COMP_CWORD=2
 	_opensim
 	assert_contains "tender_tern" "${COMPREPLY[*]}"
+	COMP_WORDS=(opensim import --) COMP_CWORD=2
+	_opensim
 	assert_contains "--accounts" "${COMPREPLY[*]}"
 	COMP_WORDS=(opensim enable '') COMP_CWORD=2
 	_opensim

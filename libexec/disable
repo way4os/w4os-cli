@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # opensim disable: disable a grid or simulator, or a grid feature.
 
-USAGE="opensim disable [-hqv] <instance...> | <grid> <search|economy|profiles> [variant]"
+USAGE='opensim disable [-hqv] INSTANCE...
+       opensim disable [-hqv] GRID search|economy|profiles|offline|ossl-extended|map-warp3d [VARIANT]
+       GRID: the nick of a grid or its name'
 HELP="Disable a grid or simulator, or a feature of a grid. Disabling an instance does not stop it."
 
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")")/../src/lib/common"

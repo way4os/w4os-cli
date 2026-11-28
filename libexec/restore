@@ -2,7 +2,7 @@
 # opensim restore: a backup (opensim backup) put back on this machine, through the engine (POST /setups/restores): planned, written
 # with --apply only.
 
-USAGE="opensim restore FILE|ARCHIVE [--apply]"
+USAGE='opensim restore FILE|ARCHIVE [--apply]'
 HELP="Puts a backup (opensim backup: a grid, or one of its simulators) back on this machine: its configuration, the links that enable its instances, its data, and each database made again from its dump (made when it is missing, refused when it has tables), before any file is written. What this machine has already is never replaced. Without --apply, says what would be written and where, and writes nothing.
   FILE     the backup, a .tar.gz
   ARCHIVE  or its id in the list of the archives (opensim api GET /archives)

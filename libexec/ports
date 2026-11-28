@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # opensim ports: describe the configured listeners and how to expose them.
 
-USAGE="opensim ports [-hqv] [instance...] [--publish|--ufw] [--private-address ADDRESS] [--from ADDRESS[,...]] [--manage-from ADDRESS[,...]]"
+USAGE='opensim ports [-hqv] [INSTANCE...] [--publish|--ufw] [--private-address ADDRESS] [--from ADDRESS,...] [--manage-from ADDRESS,...]'
 HELP="List instance ports with their protocol, purpose and access category.
   --publish                  print Podman/Docker port mappings
   --ufw                      print public firewall rules; private rules are comments unless --from or --manage-from is given

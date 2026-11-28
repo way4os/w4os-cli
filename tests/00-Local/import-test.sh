@@ -281,7 +281,8 @@ function test_simulator_add_names_what_is_missing_then_its_usage() {
 	local said
 	said=$("$OPENSIM" simulator add kimbered --region Sandbox 2>&1) && fail "a missing NAME is an error"
 
-	assert_contains "simulator add: NAME is missing."$'\n'"opensim simulator add GRID NAME" "$said"
+	assert_contains "simulator add: the name of the simulator is missing."$'\n'"opensim simulator add GRID \"SIMULATOR NAME\" --region \"REGION NAME\"" "$said"
+	assert_contains "GRID: the nick of a grid or its name" "$said"
 	assert_not_contains "usage:" "$said"
 	assert_file_not_exists "$ENGINE_LOG"
 }

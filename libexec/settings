@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # opensim settings: the settings pages of a grid (the models, the economy, the search...), read and changed through the engine.
 
-USAGE="opensim settings GRID [PAGE] [--set NAME=VALUE...]"
+USAGE='opensim settings GRID [PAGE] [--set NAME=VALUE...]
+       GRID: the nick of a grid or its name'
 HELP="Without PAGE, lists the pages of settings of the grid GRID. With PAGE, shows its settings: a secret as ********, a database by its parts (searchDatabase.host...), what the options of the grid set marked as such. --set NAME=VALUE changes one (NAME.PART=VALUE for a part of a database, a list as VALUE,VALUE); what the options set is changed with opensim enable and disable."
 
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")")/../src/lib/common"

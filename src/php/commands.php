@@ -41,7 +41,7 @@ final class Commands
     {
         [$action, $source, $target] = array_pad(array_values($args), 3, null);
         if (!in_array($action, ['pack', 'info', 'check', 'unpack'], true) || $source === null) {
-            fwrite(STDERR, "usage: opensim oar pack DIR [FILE] | info FILE | check FILE | unpack FILE [DIR]\n");
+            fwrite(STDERR, "usage: opensim oar pack DIR [FILE]\n       opensim oar info FILE\n       opensim oar check FILE\n       opensim oar unpack FILE [DIR]\n");
 
             return 2;
         }
@@ -83,7 +83,7 @@ final class Commands
     public static function toggle(string $verb, Environment $environment, array $args): int
     {
         if ($args === []) {
-            fwrite(STDERR, "usage: opensim $verb <instance...> | <grid> <search|economy|profiles> [variant] [url prefix]\n");
+            fwrite(STDERR, "usage: opensim $verb INSTANCE...\n       opensim $verb GRID search|economy|profiles|offline|ossl-extended|map-warp3d [VARIANT] [URL]\n");
 
             return 2;
         }
@@ -96,7 +96,7 @@ final class Commands
             $options = new GridOptions($grid);
             $option = $options->resolve($args[1], $variant);
             if ($option === null || count($more) > 1) {
-                fwrite(STDERR, "usage: opensim $verb <grid> <search|economy|profiles> [variant] [url prefix]\n");
+                fwrite(STDERR, "usage: opensim $verb GRID search|economy|profiles|offline|ossl-extended|map-warp3d [VARIANT] [URL]\n");
 
                 return 2;
             }
@@ -197,7 +197,7 @@ final class Commands
             return 0;
         }
 
-        return self::error('api-key', 'usage: opensim api-key create LABEL | list | revoke LABEL|ID', 2);
+        return self::error('api-key', "usage: opensim api-key create LABEL\n       opensim api-key list\n       opensim api-key revoke LABEL|ID", 2);
     }
 
     /** @param list<string> $args */
@@ -351,7 +351,7 @@ final class Commands
             $what = 'location';
         }
         if (!in_array($what, ['port', 'location'], true)) {
-            return self::error('next', 'usage: opensim next port [MIN] [COUNT] | opensim next <grid> location [X,Y] [COUNT]', 2);
+            return self::error('next', "usage: opensim next port [MIN] [COUNT] [-e PORT]\n       opensim next GRID location [X,Y] [COUNT] [-e X,Y]", 2);
         }
         $exclude = [];
         $words = $gridFirst === null ? [] : [$gridFirst];
@@ -379,7 +379,7 @@ final class Commands
         $wish = isset($words[1]) ? LocationFinder::parse($words[1]) : [];
         $count = $number($words[2] ?? null, 1);
         if ($nick === '' || $wish === null || $count < 1 || count($words) > 3) {
-            return self::error('next', 'usage: opensim next <grid> location [X,Y] [COUNT] [-e X,Y]', 2);
+            return self::error('next', 'usage: opensim next GRID location [X,Y] [COUNT] [-e X,Y]', 2);
         }
         $grid = Grid::called($environment, $nick);
         if ($grid === null) return self::error('next', "no grid named '$nick'");
@@ -425,10 +425,10 @@ final class Commands
             $grid = $grids[0];
         }
         if ($grid === null) {
-            return self::error('ban', $grids === [] ? 'no local grid' : 'several grids here: ' . implode(', ', $nicks) . ".\nopensim ban <grid> NAME|UUID...", 2);
+            return self::error('ban', $grids === [] ? 'no local grid' : 'several grids here: ' . implode(', ', $nicks) . ".\nopensim ban GRID AVATAR...", 2);
         }
         if ($words === [] || $output === '') {
-            return self::error('ban', 'usage: opensim ban [GRID] NAME|UUID... [--output DIR]', 2);
+            return self::error('ban', 'usage: opensim ban [GRID] AVATAR... [--output DIR]', 2);
         }
         if (!is_dir($output) || !is_writable($output)) {
             return self::error('ban', "cannot write in $output");

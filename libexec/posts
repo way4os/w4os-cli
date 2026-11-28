@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # opensim posts: the posts of the avatars of a grid (Flux), listed and deleted through the engine.
 
-USAGE="opensim posts GRID [--author UUID] [--search WORDS] [--page N]
-       opensim posts delete GRID ID"
+USAGE='opensim posts GRID [--author UUID] [--search WORDS] [--page N]
+       opensim posts delete GRID ID
+       GRID: the nick of a grid or its name'
 HELP="Lists the posts of every avatar of the grid GRID, the newest first: their date, their author, their text and their id; --author keeps the ones of an avatar, --search the ones with these words (in the text or the name of the author), 50 a page. delete deletes the post ID."
 
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")")/../src/lib/common"
