@@ -7,7 +7,7 @@
 OPENSIM="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/bin/opensim"
 
 PLANNED='{"data":{"type":"address","id":"demo","attributes":{"mode":"plan","from":{"host":"old.example.org","port":8002,"site":"http://10.0.0.5:8830"},"to":{"host":"dev.example.org","port":8002,"site":"http://site.example.org:8830"},"changes":[{"file":"/etc/opensim/grids/demo/Robust.HG.ini","line":3,"before":"    BaseHostname = \"old.example.org\"","after":"BaseHostname = \"dev.example.org\""}],"rows":[{"database":"demo@localhost/demo","table":"UserAccounts","column":"ServiceURLs","before":"http://old.example.org:8002","after":"http://dev.example.org:8002","rows":11}],"applied":false}}}'
-APPLIED='{"data":{"type":"address","id":"demo","attributes":{"mode":"apply","from":{"host":"old.example.org","port":8002,"site":""},"to":{"host":"dev.example.org","port":8012,"site":""},"changes":[],"applied":true}},"meta":{"reminders":[{"code":"restart-grid","detail":"Grid restart is required: opensim restart demo."}]}}'
+APPLIED='{"data":{"type":"address","id":"demo","attributes":{"mode":"apply","from":{"host":"old.example.org","port":8002,"site":""},"to":{"host":"dev.example.org","port":8012,"site":""},"changes":[],"applied":true}},"meta":{"reminders":[{"code":"restart-grid","detail":"Grid restart is required.\nopensim restart demo"}]}}'
 REFUSED='{"type":"about:blank","title":"Invalid request","status":400,"detail":"the grid has this address already: give another host, port or site","code":"invalid-request"}'
 
 function set_up() {
@@ -64,7 +64,7 @@ function test_applies_with_apply_a_port_as_a_number_and_says_what_to_restart() {
 
 	assert_same '{"data":{"type":"address","attributes":{"mode":"apply","port":8012}}}' "$(cat "$ENGINE_LOG")"
 	assert_contains "Nothing to change." "$out"
-	assert_contains "- Grid restart is required: opensim restart demo." "$out"
+	assert_contains "- Grid restart is required."$'\n'"  opensim restart demo" "$out"
 	assert_not_contains "Nothing written" "$out"
 }
 

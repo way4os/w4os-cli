@@ -297,7 +297,7 @@ setup_file_report() { # reply
 		(if .applied then "Written:" else "Would write:" end),
 		(.writes[] | "  \(.)"),
 		"",
-		(if .applied then ((.notes // [])[] | "  \(if type == "object" then .detail else . end)") else empty end),
+		(if .applied then ((.notes // [])[] | "  \(if type == "object" then .detail else . end | gsub("\n"; "\n  "))") else empty end),
 		(if .applied then ((if (.reminders | length) > 0 then "Then:" else empty end), (.reminders[] | "  \(if type == "object" then .detail else . end)")) else "Nothing written. Add --apply." end)' <<<"$1"
 }
 

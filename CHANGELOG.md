@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- change (messages): a reminder of the engine keeps its lines: its commands under its first line, each on its own
 - new (setup): the root step install-service installs the start at boot of a clone and starts its service
 - new (service): opensim service --install makes the grids of a clone start at boot (systemd as root, launchd on macOS); --remove, --print
 - change (messages): kickstart and the setup say what is wrong, then each command or choice on its own line

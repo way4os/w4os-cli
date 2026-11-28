@@ -151,7 +151,7 @@ if [[ -n "$robust" && -z "$accounts" ]] && [[ "$inplace" == true || "$forget" ==
 		((.accounts // {}) | to_entries[] | "  \(.key): \(if .value.from == "" then "(none)" else .value.from end) -> \(.value.to)"),
 		(if ((.gridInfo // []) | length) > 0 then "Grid info made ASCII in the install" + (if .applied then "" else " (with --apply)" end) + ":", ((.gridInfo // [])[] | "  \(.)") else empty end),
 		# Once applied, the service is made to follow the accounts by the caller (follow_accounts)
-		(.applied as $applied | (.reminders // [])[] | select(.code != "install-account" or ($applied | not)) | "- \(.detail)")' <<<"$reply"
+		(.applied as $applied | (.reminders // [])[] | select(.code != "install-account" or ($applied | not)) | "- \(.detail | gsub("\n"; "\n  "))")' <<<"$reply"
 	exit
 fi
 if [[ -n "$robust" && -z "$accounts" ]]; then
@@ -169,7 +169,7 @@ if [[ -n "$robust" && -z "$accounts" ]]; then
 	jq -e '.data.attributes' <<<"$reply" >/dev/null 2>&1 ||
 		die "$(jq -r 'if .detail then .detail else (.title // "the engine did not answer") end' <<<"$reply" 2>/dev/null || printf '%s' "$reply")"
 	jq -r --argjson switching "$switch" '
-		def said: if type == "object" then .detail else . end;
+		def said: (if type == "object" then .detail else . end) | gsub("\n"; "\n  ");
 		.data.attributes |
 		# A switch alone (written before): what it did, not the plan of the writing
 		if .switched and (.applied | not) then
@@ -273,7 +273,7 @@ jq -e '.data.attributes' <<<"$reply" >/dev/null 2>&1 ||
 
 # The plan, or what was written: what the engine says, as lines (several simulators: each, then what is wrong between them)
 jq -r '
-	def said: if type == "object" then .detail else . end;
+	def said: (if type == "object" then .detail else . end) | gsub("\n"; "\n  ");
 	def step:
 		"Simulator \(.simulator) (\(.slug)) of the grid \(.grid), from \(.source)",
 		"Config:   \(.config)",

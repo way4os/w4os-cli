@@ -58,5 +58,5 @@ if [[ "$mode" == plan ]]; then
 	say ""
 	say "Nothing written: opensim address $grid${host:+ --host $host}${port:+ --port $port}${site:+ --site $site}${websiteSet:+ --website $website} --apply"
 else
-	jq -r '(.meta.reminders // [])[] | "- \(.detail)"' <<<"$reply"
+	jq -r '(.meta.reminders // [])[] | "- \(.detail | gsub("\n"; "\n  "))"' <<<"$reply"
 fi
