@@ -53,9 +53,13 @@ if [[ "$CLI_ROOT" == /usr/* || -n "${OPENSIM_SERVICE_PACKAGED:-}" ]]; then
 fi
 units=${OPENSIM_UNIT_DIR:-/etc/systemd/system}
 unit=$units/opensim.service
-# The account of the instances: the one of the install, else whoever asks (a person through sudo: themself)
+# The account of the instances: the one of the install, else whoever asks (root through sudo: the person who asked)
 user=$(run system-user 2>/dev/null) || user=
-[[ -n "$user" ]] || user=${SUDO_USER:-$(id -un)}
+if [[ -z "$user" ]]; then
+	user=$(id -un)
+	[[ $user != root || -z "${SUDO_USER:-}" ]] || user=$SUDO_USER
+fi
+[[ $user != root ]] || die "The grids run as an account of their own, never as root."$'\n'"sudo -u ACCOUNT $command service --install"
 group=$(id -gn "$user") || die "no account $user here"
 text=$(run boot unit "$command" "$user" "$group") || exit $?
 case $action in

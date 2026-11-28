@@ -32,6 +32,8 @@ function test_the_unit_of_a_clone_is_the_one_of_the_package_with_its_command_and
 	assert_contains "ExecStartPost=-$ROOT/bin/opensim start" "$unit"
 	assert_contains "ExecStop=$ROOT/bin/opensim stop now" "$unit"
 	assert_contains "User=$(id -un)"$'\n'"Group=$(id -gn)" "$unit"
+	# Whoever asks is the account, even reached through sudo from another one; root through sudo asks for the person
+	assert_contains "User=$(id -un)" "$(SUDO_USER=root OPENSIM_SERVICE_KIND=systemd "$OPENSIM" service --print)"
 	# The package's own file is that same unit, for its command and its account
 	assert_same "$(cat "$ROOT/packaging/opensim.service")" "$(sed -e "s#$ROOT/bin/opensim#/usr/bin/opensim#g" -e "s/^User=.*/User=opensim/" -e "s/^Group=.*/Group=opensim/" <<<"$unit")"
 }
