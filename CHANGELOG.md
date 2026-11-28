@@ -2,6 +2,8 @@
 
 ### Unreleased
 
+- fix (region): add to a simulator the grid has not says the simulators it has, then the command, when no DB user is known
+- fix (cli): a word that is no command is an error (Unknown command), never the usage with a status of 0
 - change (messages): the other commands say what is wrong, then each command on its own line; a plan gives its command again with --apply
 - change (messages): a problem of a plan keeps its lines: its commands under its first line, each on its own
 - change (messages): a reminder of the engine keeps its lines: its commands under its first line, each on its own

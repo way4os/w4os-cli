@@ -312,7 +312,8 @@ setup_file_refusal() { # reply
 	local detail
 	detail=$(jq -r 'if .detail then .detail else (.title // "the engine did not answer") end' <<<"$1" 2>/dev/null) || detail=$1
 	if [[ "$detail" =~ simulators\.[0-9]+\.database\.(user|password)\ is\ required ]]; then
-		printf '%s\n' "No DB user for the new simulator: its grid names none." "Set OPENSIM_DB_USER and OPENSIM_DB_PASS"
+		# What the command says before it, when it knows more (region add: the simulators the grid has)
+		printf '%s\n' "${SETUP_NO_ACCOUNT:-No DB user for the new simulator: nothing names one for its grid.}" "Set OPENSIM_DB_USER and OPENSIM_DB_PASS in ~/.opensimrc" ${OPENSIM_AGAIN:+"$OPENSIM_AGAIN"}
 		return
 	fi
 	# The problems one by one, without the place of each in the file

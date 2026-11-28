@@ -144,6 +144,8 @@ debug_log system_user $system_user
 
 case ${COMMAND:-} in
 '')
+	# A word that is no command is an error; no word at all asks for the usage
+	(($# == 0)) || die "Unknown command $1."$'\n'"opensim --help"
 	help
 	end
 	;;

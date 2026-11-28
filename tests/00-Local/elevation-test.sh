@@ -58,6 +58,10 @@ function test_the_variables_of_archives_debug_and_config_go_to_the_system_user()
     output=$(PATH="$WORK/bin:$PATH" "$OPENSIM" status 2>&1)
 
     assert_contains "OPENSIM_IAR_PASSWORD" "$output"
+    # The database account the caller has (its rc file, its command line) goes with it
+    assert_contains ",OPENSIM_DB_HOST," "$output"
+    assert_contains ",OPENSIM_DB_USER," "$output"
+    assert_contains ",OPENSIM_DB_PASS," "$output"
     assert_contains "OPENSIM_CONF" "$output"
     assert_contains ",DEBUG," "$output"
     assert_contains ",QUIET " "$output"

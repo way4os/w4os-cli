@@ -52,6 +52,15 @@ function test_opensim_without_command_shows_usage() {
 	assert_contains "setup" "$output"
 }
 
+function test_a_word_that_is_no_command_is_an_error_said_with_the_command_that_lists_them() {
+	local said status=0
+	said=$("$OPENSIM" not-a-command 2>&1) || status=$?
+
+	assert_not_same "0" "$status"
+	assert_contains "Unknown command not-a-command."$'\n'"opensim --help" "$said"
+	assert_not_contains "usage: opensim" "$said"
+}
+
 function test_layout_env_outputs_sourceable_system_and_current_identities() {
 	local api="$WORK/w4os-api" etc_real var_real logs_real
 	mkdir -p "$WORK/layout/etc-target" "$WORK/layout/var-target" "$WORK/layout/logs-target"

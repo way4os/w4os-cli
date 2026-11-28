@@ -226,14 +226,25 @@ function test_simulator_add_names_what_is_missing_then_its_usage() {
 }
 
 function test_simulator_add_says_once_in_words_a_database_account_is_missing() {
-	engine_says '{"type":"about:blank","title":"Invalid request","status":400,"detail":"the setup has problems: file.0: simulators.0.database.user is required (the simulators of a grid that is not in the file); file.1: simulators.0.database.password is required (the simulators of a grid that is not in the file)","code":"invalid-request"}'
+	engine_says '{"type":"about:blank","title":"Invalid request","status":400,"detail":"the setup has problems: file.0: simulators.0.database.user is required : nothing names a DB user for a new simulator of this grid; file.1: simulators.0.database.password is required: nothing names a DB user for a new simulator of this grid","code":"invalid-request"}'
 
 	local said
 	said=$("$OPENSIM" simulator add kimbered Sandbox --region Sandbox --apply 2>&1) && fail "a refusal ends in an error"
 
-	assert_contains "No DB user for the new simulator: its grid names none."$'\n'"Set OPENSIM_DB_USER and OPENSIM_DB_PASS" "$said"
+	assert_contains "No DB user for the new simulator: nothing names one for its grid."$'\n'"Set OPENSIM_DB_USER and OPENSIM_DB_PASS in ~/.opensimrc"$'\n'"opensim simulator add kimbered Sandbox --region Sandbox --apply" "$said"
 	assert_not_contains "file.0" "$said"
 	assert_equals 1 "$(grep -c "DB user" <<<"$said")"
+}
+
+function test_region_add_to_a_simulator_the_grid_has_not_names_the_ones_it_has_then_the_command() {
+	engine_says '{"type":"about:blank","title":"Invalid request","status":400,"detail":"the setup has problems: file.0: simulators.0.database.user is required: nothing names a DB user for a new simulator of this grid","code":"invalid-request"}'
+	printf '%s' '{"data":{"type":"grids","id":"speculoos","attributes":{"nick":"speculoos","simulators":["speculoos.sandbox_093","speculoos.plaza"]}}}' >"$ENGINE_REPLIES/2.json"
+
+	local said
+	said=$("$OPENSIM" region add speculoos sandbox --name "Test CLI add" --location 1234,5678 --apply 2>&1) && fail "a refusal ends in an error"
+
+	assert_contains "speculoos has no simulator sandbox, and nothing names a DB user to make it."$'\n'"Its simulators: speculoos.sandbox_093, speculoos.plaza"$'\n'"Set OPENSIM_DB_USER and OPENSIM_DB_PASS in ~/.opensimrc"$'\n'"opensim region add speculoos sandbox --name $(printf '%q' "Test CLI add") --location $(printf '%q' "1234,5678") --apply" "$said"
+	assert_not_contains "new simulator:" "$said"
 }
 
 function test_a_file_to_load_a_region_with_is_one_the_caller_reads() {
