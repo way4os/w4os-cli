@@ -59,7 +59,7 @@ function test_plans_the_import_and_says_nothing_was_written() {
 }
 
 function test_plans_several_simulators_together_and_says_what_is_wrong_between_them() {
-	engine_says "$(jq -c '{data: {type: "imports", id: "demo", attributes: {kind: "simulator", mode: "plan", applied: false, grid: "demo", steps: [.data.attributes, (.data.attributes | .slug = "demo.residences" | .simulator = "residences")], writes: ["/a", "/b"], problems: {"simulators.1": "the port 9250 is also the one of the simulator 1"}, reminders: []}}}' <<<"$PLAN")"
+	engine_says "$(jq -c '{data: {type: "imports", id: "demo", attributes: {kind: "simulator", mode: "plan", applied: false, grid: "demo", steps: [.data.attributes, (.data.attributes | .slug = "demo.residences" | .simulator = "residences")], writes: ["/a", "/b"], problems: {"simulators.1": "the port 9250 is also the one of the simulator 1", "simulators.0": "the simulator has no name.\nGive one with --name"}, reminders: []}}}' <<<"$PLAN")"
 	printf '[Network]\nhttp_listener_port = 9250\n' >"$WORK/residences.ini"
 
 	local out status=0
@@ -69,6 +69,9 @@ function test_plans_several_simulators_together_and_says_what_is_wrong_between_t
 	assert_contains "Simulator residences (demo.residences) of the grid demo" "$out"
 	assert_contains "Problems, nothing can be written:" "$out"
 	assert_contains "  simulators.1: the port 9250 is also the one of the simulator 1" "$out"
+	# A problem of several lines keeps them, each under its first
+	assert_contains "  simulators.0: the simulator has no name.
+  Give one with --name" "$out"
 	assert_not_same "0" "$status"
 }
 
@@ -100,7 +103,7 @@ function test_applies_with_the_name_and_the_core_given() {
 	assert_contains "Report:   /etc/opensim/grids/demo/sims/demo.redoutable.import-report.txt" "$out"
 }
 
-SETTINGS='{"data":{"type":"imports","id":"demo","attributes":{"kind":"grid-settings","mode":"plan","applied":false,"grid":"demo","source":"/opt/opensim/etc/grids/Old/OpenSim.ini","target":"/etc/opensim/grids/demo/OpenSim.ini","settings":{"Search":{"Module":"OpenSimSearch"}},"files":{"/etc/opensim/grids/demo/OpenSim.ini":{"Const":{"WebURL":"https://web.example.org"},"Search":{"Module":"OpenSimSearch","SearchURL":"${Const|WebURL}/helpers/query.php"},"Gloebit":{"Include-Gloebit":"${Const|EtcDirectory}/Gloebit.ini"}},"/etc/opensim/grids/demo/Gloebit.ini":{"Gloebit":{"GLBEnvironment":"production","GLBSecret":"***"}}},"notes":["Economy/CurrencyServer: the money of DTL/NSL is not handled (old code, to install by hand), left out"]}}}'
+SETTINGS='{"data":{"type":"imports","id":"demo","attributes":{"kind":"grid-settings","mode":"plan","applied":false,"grid":"demo","source":"/opt/opensim/etc/grids/Old/OpenSim.ini","target":"/etc/opensim/grids/demo/OpenSim.ini","settings":{"Search":{"Module":"OpenSimSearch"}},"files":{"/etc/opensim/grids/demo/OpenSim.ini":{"Const":{"WebURL":"https://web.example.org"},"Search":{"Module":"OpenSimSearch","SearchURL":"${Const|WebURL}/helpers/query.php"},"Gloebit":{"Include-Gloebit":"${Const|EtcDirectory}/Gloebit.ini"}},"/etc/opensim/grids/demo/Gloebit.ini":{"Gloebit":{"GLBEnvironment":"production","GLBSecret":"***"}}},"notes":["Economy/CurrencyServer: left out. The money of DTL/NSL is not handled: old code, to install by hand."]}}}'
 
 function test_plans_the_settings_of_a_grid_of_another_install_the_secrets_masked() {
 	engine_says "$SETTINGS"
@@ -116,7 +119,7 @@ function test_plans_the_settings_of_a_grid_of_another_install_the_secrets_masked
 	assert_contains "  [Search] SearchURL = \${Const|WebURL}/helpers/query.php" "$out"
 	assert_contains "Into /etc/opensim/grids/demo/Gloebit.ini:" "$out"
 	assert_contains "  [Gloebit] GLBSecret = ***" "$out"
-	assert_contains "- Economy/CurrencyServer: the money of DTL/NSL is not handled (old code, to install by hand), left out" "$out"
+	assert_contains "- Economy/CurrencyServer: left out. The money of DTL/NSL is not handled: old code, to install by hand." "$out"
 	assert_contains "Nothing written. Add --apply." "$out"
 }
 
@@ -201,13 +204,15 @@ function test_takes_over_a_region_the_grid_has_with_what_it_is_loaded_with() {
 }
 
 function test_says_what_is_wrong_with_a_plan() {
-	engine_says "$(jq -c '.data.attributes.problems = {"simulators.0.regions.0.name": "A simulator of this machine has this region already: take it out of that one first."}' <<<"$FILES")"
+	engine_says "$(jq -c '.data.attributes.problems = {"simulators.0.regions.0.name": "A simulator of this machine has this region already.\nStop it, then take the region out\nopensim region remove demo Old --apply"}' <<<"$FILES")"
 
 	local said
 	said=$("$OPENSIM" region add demo alpha --name "Old Garden" --existing 2>&1)
 
 	assert_contains "Problems, to settle before it can be written:" "$said"
-	assert_contains "  A simulator of this machine has this region already: take it out of that one first." "$said"
+	assert_contains "  A simulator of this machine has this region already.
+  Stop it, then take the region out
+  opensim region remove demo Old --apply" "$said"
 	assert_not_contains "simulators.0" "$said"
 }
 

@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- change (messages): a problem of a plan keeps its lines: its commands under its first line, each on its own
 - change (messages): a reminder of the engine keeps its lines: its commands under its first line, each on its own
 - new (setup): the root step install-service installs the start at boot of a clone and starts its service
 - change (setup): install-service leaves the start of the service to the run that asks so (a migration in place)

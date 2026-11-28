@@ -190,7 +190,7 @@ if [[ -n "$robust" && -z "$accounts" ]]; then
 		(if ((.backup.remote // []) | length) > 0 then "  Not in it, of another server (its own backups keep them): \(.backup.remote | join(", "))" else empty end),
 		(if ((.simulators.steps // []) | length) > 0 then "Simulators: " + (.simulators.steps | map("\(.simulator) (\(.slug))") | join(", ")) else empty end),
 		(if ((.data // []) | length) > 0 then "Data " + (if .data[0].mode == "copy" then "copied" else "moved" end) + " into this install (not measured first):", (.data[] | "  \(.from) -> \(.to)" + (if .acrossFilesystems then " (across file systems: the move tool copies it)" else "" end)) else empty end),
-		(if ((.problems // {}) | length) > 0 then "Problems, nothing can be written:", (.problems | to_entries[] | "  \(.key): \(.value)") else empty end),
+		(if ((.problems // {}) | length) > 0 then "Problems, nothing can be written:", (.problems | to_entries[] | "  \(.key): \(.value | gsub("\n"; "\n  "))") else empty end),
 		"",
 		(if .applied then "Written:" else "Would write:" end),
 		((.writes // [])[] | "  \(.)"),
@@ -290,7 +290,7 @@ jq -r '
 	.data.attributes |
 	if .steps then
 		(.steps[] | step, ""),
-		(if (.problems | length) > 0 then "Problems, nothing can be written:", (.problems | to_entries[] | "  \(.key): \(.value)") else empty end),
+		(if (.problems | length) > 0 then "Problems, nothing can be written:", (.problems | to_entries[] | "  \(.key): \(.value | gsub("\n"; "\n  "))") else empty end),
 		(if .applied then "Written:" else "Would write:" end),
 		(.writes[] | "  \(.)"),
 		"",
