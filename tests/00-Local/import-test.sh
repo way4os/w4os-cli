@@ -216,6 +216,18 @@ function test_says_what_is_wrong_with_a_plan() {
 	assert_not_contains "simulators.0" "$said"
 }
 
+function test_a_plan_that_lacks_a_value_names_it_and_ends_in_an_error() {
+	engine_says "$(jq -c '.data.attributes.problems = {"simulators.0.estate_owner": "required"}' <<<"$FILES")"
+
+	local said status=0
+	said=$("$OPENSIM" region add demo brandnew --name "Other Place" 2>&1) || status=$?
+
+	assert_not_same "0" "$status"
+	assert_contains "Problems, to settle before it can be written:"$'\n'"  estate owner: required" "$said"
+	# The command that takes the owner of the estate of a new simulator
+	assert_contains "opensim simulator add demo brandnew --region $(printf '%q' "Other Place") --owner 'First Last'" "$said"
+}
+
 function test_simulator_add_names_what_is_missing_then_its_usage() {
 	local said
 	said=$("$OPENSIM" simulator add kimbered --region Sandbox 2>&1) && fail "a missing NAME is an error"

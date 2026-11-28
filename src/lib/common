@@ -299,12 +299,14 @@ setup_file_report() { # reply
 		(.steps[] |
 			(if .kind == "simulator" then "Simulator \(.simulator) (\(.slug)): \(.config), http \(.ports.http), database \(.database.name) @ \(.database.host)" + (if .estate then ", estate \(.estate.name)" + (if .estate.owner then " (\(.estate.owner))" else "" end) else "" end) else "Region of \(.slug):" end),
 			(if .region then "  \(.region.name) at \(.region.location), \(.region.size) m, port \(.region.port)" + (if (.region.roles | length) > 0 then ", " + (.region.roles | join(", ")) else "" end) + (if .region.existing then ", taken over from the grid (UUID \(.region.uuid))" else "" end) + (if .region.oar then ", loaded with \(.region.oar)" elif .region.dump then ", its database made from \(.region.dump)" else "" end) + ": \(.region.file)" else empty end)),
-		(if (.problems // {}) | length > 0 then "Problems, to settle before it can be written:", (.problems | to_entries[] | "  \(.value | gsub("\n"; "\n  "))") else empty end),
+		(if (.problems // {}) | length > 0 then "Problems, to settle before it can be written:", (.problems | to_entries[] | "  " + (if .value == "required" then (.key | sub("^.*\\."; "") | gsub("_"; " ")) + ": required" else (.value | gsub("\n"; "\n  ")) end)) else empty end),
 		(if .applied then "Written:" else "Would write:" end),
 		(.writes[] | "  \(.)"),
 		"",
 		(if .applied then ((.notes // [])[] | "  \(if type == "object" then .detail else . end | gsub("\n"; "\n  "))") else empty end),
-		(if .applied then ((if (.reminders | length) > 0 then "Then:" else empty end), (.reminders[] | "  \(if type == "object" then .detail else . end)")) else "Nothing written.\n\(env.OPENSIM_AGAIN // "Add") --apply" end)' <<<"$1"
+		(if .applied then ((if (.reminders | length) > 0 then "Then:" else empty end), (.reminders[] | "  \(if type == "object" then .detail else . end)")) elif ((.problems // {}) | length) > 0 then "Nothing written." else "Nothing written.\n\(env.OPENSIM_AGAIN // "Add") --apply" end)' <<<"$1"
+	# A plan with problems is an error: nothing of it can be applied
+	jq -e '((.data.attributes.problems // {}) | length) == 0' <<<"$1" >/dev/null
 }
 
 # What the engine refused a setup file for, in the words of the command: the field paths of the file it was made into never said
