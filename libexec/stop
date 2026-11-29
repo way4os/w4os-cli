@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # opensim stop: Stops grids (their simulators, then their Robust) and simulators, warning their users unless 'now'.
 
-USAGE='opensim stop [-hqv] [--robust] [now] [INSTANCE...]'
-HELP="Stops grids (their simulators, then their Robust) and simulators, warning their users unless 'now'. --robust: the Robust of a grid alone."
+USAGE='opensim stop [-hqv] [--robust | --simulators | --full] [now] [INSTANCE...]'
+HELP="Stops grids (their simulators, then their Robust) and simulators, warning their users unless 'now'. --robust: the Robust of a grid alone. --simulators: its simulators alone. --full: both, as without an option."
 
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")")/../src/lib/common"
 

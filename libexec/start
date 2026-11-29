@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # opensim start: Starts grids (their Robust, then their simulators) and simulators, everything enabled when none is given.
 
-USAGE='opensim start [-hqv] [--robust] [INSTANCE...]'
-HELP="Starts grids (their Robust, then their simulators) and simulators, everything enabled when none is given. --robust: the Robust of a grid alone."
+USAGE='opensim start [-hqv] [--robust | --simulators | --full] [INSTANCE...]'
+HELP="Starts grids (their Robust, then their simulators) and simulators, everything enabled when none is given. --robust: the Robust of a grid alone. --simulators: its simulators alone. --full: both, as without an option."
 
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")")/../src/lib/common"
 

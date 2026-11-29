@@ -246,6 +246,15 @@ function test_web_api_install_gives_the_sockets_to_the_group_apache_runs_as() {
 	assert_file_contains "$WORK/php/8.4/fpm/pool.d/w4os-helpers.conf" 'listen.group = magic'
 }
 
+function test_restart_start_and_stop_take_the_robust_of_a_grid_alone_its_simulators_alone_or_both() {
+	local command said
+	for command in restart start stop; do
+		said=$("$OPENSIM" "$command" --help 2>&1)
+		assert_contains '[--robust | --simulators | --full]' "$said"
+		assert_contains '--simulators: its simulators alone' "$said"
+	done
+}
+
 function test_web_set_writes_the_one_key_of_a_page_and_says_robust_must_restart() {
 	make_test_grid
 	assert_exec "'$OPENSIM' web tender_tern set search https://site.example.org/search" --stdout-contains 'opensim restart tender_tern'

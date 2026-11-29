@@ -6,7 +6,7 @@
  *   run.php status
  *   run.php ports [instance...] [--publish|--ufw] [--private-address ADDRESS]
  *   run.php start [--robust] [target...]
- *   run.php stop|restart [--robust] [now] [target...]
+ *   run.php stop|restart [--robust | --simulators | --full] [now] [target...]
  *   run.php console <instance>
  *   run.php install-dotnet [-y] [MAJOR]
  *   run.php boot unit COMMAND USER GROUP | boot agent COMMAND LOG [PATH]
@@ -284,8 +284,11 @@ if ($command === 'component') {
     }
     exit(0);
 }
-// A grid named comes with its simulators, its Robust alone with --robust (--simulators, of before, says the default)
-$simulators = !in_array('--robust', $args, true);
+// A grid named comes with its simulators (--full says so): its Robust alone with --robust, its simulators alone with --simulators
+$only = array_values(array_intersect(['--robust', '--simulators'], in_array('--full', $args, true) ? [] : $args));
+$simulators = $only !== ['--robust'];
+// Named, for an engine of before that has no such choice: it restarts the whole grid
+$alone = $only === ['--simulators'] && (new ReflectionMethod(OpenSim::class, 'restart'))->getNumberOfParameters() > 4 ? ['robust' => false] : [];
 $words = array_values(array_filter($args, static fn(string $a): bool => $a === '' || $a[0] !== '-'));
 $engine = OpenSim::environment(
     new CliReporter(
@@ -306,11 +309,11 @@ switch ($command) {
         echo render(OpenSim::status($engine), $engine->layout->enabledModules(), $engine->probe, $engine->layout->systemUser());
         exit(0);
     case 'start':
-        exit(outcome(OpenSim::start($words ?: null, $engine, $simulators)));
+        exit(outcome(OpenSim::start($words ?: null, $engine, $simulators, ...$alone)));
     case 'stop':
-        exit(outcome(OpenSim::stop($targets ?: null, $now, $engine, $simulators)));
+        exit(outcome(OpenSim::stop($targets ?: null, $now, $engine, $simulators, ...$alone)));
     case 'restart':
-        exit(outcome(OpenSim::restart($targets ?: null, $now, $engine, $simulators)));
+        exit(outcome(OpenSim::restart($targets ?: null, $now, $engine, $simulators, ...$alone)));
     case 'enable':
     case 'disable':
         exit(Commands::toggle($command, $engine, $args));

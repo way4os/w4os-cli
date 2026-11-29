@@ -74,7 +74,7 @@ function test_the_commands_of_the_instances_take_instances() {
 	assert_same "tender_tern tender_tern.welcome" "$(offered start '')"
 	assert_same "tender_tern tender_tern.welcome" "$(offered console '')"
 	assert_same "now tender_tern tender_tern.welcome" "$(offered stop '')"
-	assert_same "--robust" "$(offered restart --)"
+	assert_same "--full --robust --simulators" "$(offered restart --)"
 	# Every instance to enable, the ones that are not too; a grid then one of its features
 	assert_contains "tender_tern.sandbox_093" "$(offered enable '')"
 	assert_contains "other" "$(offered enable '')"
