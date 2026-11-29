@@ -2,6 +2,8 @@
 
 ### Unreleased
 
+- fix (kickstart): a folder of local packages (APT_SOURCE_DIR) wins over the repositories, and nothing it has is downloaded
+- fix (web): `opensim web GRID site --install` puts a website at the root of its host in Apache too
 - new (diagnostics): `opensim diagnostics GRID` prints the diagnostics of a grid, the same report its sites show
 - fix (completion): each argument completed by what it is (grid, simulator of that grid, region, instance, file), options from the usage
 - change (usage): one form a line, each value named for what it is, a name of several words in quotes; GRID: its nick or its name

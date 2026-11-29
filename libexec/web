@@ -156,11 +156,10 @@ install_site() { # grid [edit: the files of the sites of Apache may be given the
 	server=$(web_server) || die "no Caddy nor Apache on this machine: the Quick Start website is put beside a site of one of them"
 	host=$(sed -E 's#^([a-z]+://[^/:]+).*#\1#' <<<"$address")
 	prefix=$(sed -E 's#^[a-z]+://[^/]+##; s#/$##' <<<"$address")
-	# Apache: one line in each site that serves the host, never without its yes
-	if [[ "$server" == apache ]]; then
-		# Asked for a website under a path of its own only: at the root of a host the command of the website installs its site
-		files=
-		[[ -z "$prefix" ]] || files=$(site web apache --host "$host" --prefix "$prefix" --vhosts 2>/dev/null | paste -sd, - | sed 's/,/, /g')
+	# Apache, a website under a path of its own: one line in each site that serves the host, never without its yes. At the root
+	# of a host the command of the website installs its own site, nothing of the host is changed
+	if [[ "$server" == apache && -n "$prefix" ]]; then
+		files=$(site web apache --host "$host" --prefix "$prefix" --vhosts 2>/dev/null | paste -sd, - | sed 's/,/, /g')
 		[[ -n "$files" ]] || die "no site of Apache serves ${host#*://}: the website is put in one of its sites"
 		# The modules of Apache it enables, said with the line: a change of the host
 		local modules
