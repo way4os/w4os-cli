@@ -202,6 +202,27 @@ function test_unconfirmed_answers_keep_interactive_setup() {
 	assert_contains '<setup> <--config> <'"$config"'>' "$(cat "$calls")"
 }
 
+function test_a_folder_of_local_packages_wins_over_the_repositories_at_the_same_version_and_at_an_older_one() {
+	quick_install_load_library || return
+	local stable='deb [signed-by=/usr/share/keyrings/magiiic-packaging.gpg] https://apt.magiiic.com charm stable'
+	printf '%s\n' "$stable" 'deb [trusted=yes] file:/var/cache/w4os-cli/local-repositories/1 ./' >"$APT_SOURCE_FILE"
+	APT_REPOSITORIES=("$stable")
+	APT_PIN_FILE=$WORK/preferences.d/w4os-local
+	mkdir -p "$WORK/preferences.d"
+
+	# Its line first: at the same version apt takes the package of the first source, the folder's, and downloads nothing
+	apt_debs=/root/debs write_apt_repositories "$APT_SOURCE_FILE" "$TMP.sources"
+	assert_equals 'deb [trusted=yes] file:/root/debs ./'$'\n'"$stable" "$(cat "$APT_SOURCE_FILE")"
+	# Its packages preferred to newer ones of a repository: a folder given on purpose is what is installed
+	assert_equals 'Package: *'$'\n''Pin: origin ""'$'\n''Pin-Priority: 900' "$(cat "$APT_PIN_FILE")"
+
+	# Without a folder: its line and its preference gone
+	write_apt_repositories "$APT_SOURCE_FILE" "$TMP.sources"
+	assert_equals "$stable" "$(cat "$APT_SOURCE_FILE")"
+	assert_file_not_exists "$APT_PIN_FILE"
+	unset APT_PIN_FILE
+}
+
 function test_default_source_replaces_old_magiiic_distributions_and_preserves_other_sources() {
 	quick_install_load_library || return
 	cat <<'SOURCES' >"$APT_SOURCE_FILE"

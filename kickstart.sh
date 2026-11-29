@@ -752,12 +752,16 @@ apt_accessible_local_repository() {
 
 # Write the sources file: each wanted repository (APT_REPOSITORIES) updates its own line where it stands, commented or not,
 # with the components it already has plus the wanted ones; a repository not in the file yet is added at the end. Other lines
-# keep their place. Old Magiiic distributions (main, stable, unstable, tests) are dropped.
+# keep their place. Old Magiiic distributions (main, stable, unstable, tests) are dropped. A folder of local packages (apt_debs)
+# wins over the repositories: its line first (at the same version apt takes the package of the first source, and downloads
+# nothing), its packages preferred to newer ones of a repository (APT_PIN_FILE); without a folder, neither is left.
 write_apt_repositories() {
-	local source_file=$1 temporary_file=$2 wanted_file=$2.wanted
+	local source_file=$1 temporary_file=$2 wanted_file=$2.wanted pin_file=${APT_PIN_FILE:-/etc/apt/preferences.d/w4os-local}
 	printf '%s\n' "${APT_REPOSITORIES[@]}" >"$wanted_file" || return $?
 	local input=/dev/null
 	[[ -r "$source_file" ]] && input=$source_file
+	: >"$temporary_file" || return $?
+	[[ -z "${apt_debs:-}" ]] || printf 'deb [trusted=yes] file:%s ./\n' "$apt_debs" >>"$temporary_file"
 	awk '
 		# Fields of a sources line, commented or not: sets kind, options, uri, dist, comps; returns 0 for any other line
 		function parse(line,    n, f, i, start) {
@@ -833,10 +837,16 @@ write_apt_repositories() {
 			}
 			for (k = 1; k <= wanted; k++) if (!target[k]) print line_of(k, merged[k])
 		}
-	' "$wanted_file" "$input" >"$temporary_file" || return $?
+	' "$wanted_file" "$input" >>"$temporary_file" || return $?
 	rm -f "$wanted_file"
-	[[ -z "${apt_debs:-}" ]] || printf 'deb [trusted=yes] file:%s ./\n' "$apt_debs" >>"$temporary_file"
-	as_root install -m 644 "$temporary_file" "$source_file"
+	as_root install -m 644 "$temporary_file" "$source_file" || return $?
+	if [[ -n "${apt_debs:-}" ]]; then
+		printf 'Package: *\nPin: origin ""\nPin-Priority: 900\n' >"$temporary_file.pin" || return $?
+		as_root install -D -m 644 "$temporary_file.pin" "$pin_file" || return $?
+		rm -f "$temporary_file.pin"
+	elif [[ -e "$pin_file" ]]; then
+		as_root rm -f "$pin_file" || return $?
+	fi
 }
 
 configure_package_sources() {
