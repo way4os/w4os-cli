@@ -5,7 +5,7 @@ set -e
 here=$(dirname "$(realpath "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")")
 libexec=$(cd "$here/../libexec" && pwd)
 
-COMMANDOPTS=service,setup,import,region,simulator,settings,address,posts,status,ports,start,stop,restart,console,screen,enable,disable,web,next,ban,save,load,backup,restore,oar,api,api-key,rest,install-dotnet,module
+COMMANDOPTS=service,setup,import,region,simulator,settings,address,posts,diagnostics,status,ports,start,stop,restart,console,screen,enable,disable,web,next,ban,save,load,backup,restore,oar,api,api-key,rest,install-dotnet,module
 HELP=$(
 	cat <<USAGE
 
@@ -24,6 +24,7 @@ HELP=$(
   settings        read or change the settings pages of a grid (economy, search, guide...)
   address         change the host, the port or the site of a grid in every file of it (planned, --apply writes)
   posts           list or delete the posts of the avatars of a grid
+  diagnostics     print the diagnostics of a grid, as its sites show them
   next            find free ports or region locations
   ban             prepare user cleanup and estate ban files
   save|load       save or restore IAR and OAR archives

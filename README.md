@@ -164,6 +164,7 @@ opensim simulator add speculoos moved --region "Welcome" --existing --oar Welcom
 - [x] ban [grid] <name|uuid>... [--output DIR]
 - [x] settings GRID [PAGE] [--set NAME=VALUE...]: the settings pages of a grid (models, economy, search, guide, offline, assets), a secret masked, a database by its parts (`--set searchDatabase.host=...`); a change says when the grid or the simulators must restart
 - [x] posts GRID [--author UUID] [--search WORDS] [--page N], posts delete GRID ID: the posts of the avatars of a grid (Flux)
+- [x] diagnostics GRID [--refresh]: the diagnostics of a grid, the same report as the Diagnostics page of its sites
 
 #### Archives and backups
 

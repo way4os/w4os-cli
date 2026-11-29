@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# opensim settings and opensim posts, with a stand-in for the engine (tests/fixtures/w4os-api): what is asked of the engine, and what
+# opensim settings, opensim posts and opensim diagnostics, with a stand-in for the engine (tests/fixtures/w4os-api): what is asked of the engine, and what
 # its answer shows. What the settings and the posts are is the engine's business, tested there.
 #
 # Run with: composer test
@@ -65,6 +65,28 @@ function test_shows_a_database_by_its_parts_and_what_is_not_set() {
 	assert_contains "searchDatabase.port = 3307" "$out"
 	assert_contains "searchDatabase.password = ********" "$out"
 	assert_contains "eventsUrl = (not set)" "$out"
+}
+
+function test_prints_the_diagnostics_of_a_grid_as_the_engine_says_them() {
+	local report=$'Diagnostics: 1 error\n\nLoginService settings, Robust.HG.ini (1 error)\n  error   DestinationGuide\n          Value: https://example.org/guide\n          Answer: 404 Not Found'
+	engine_says "$report"
+
+	out=$("$OPENSIM" diagnostics demo 2>&1)
+
+	# The report as text, the same rows and cells a site shows: asked to the engine, printed as it is
+	assert_same "GET /grids/demo/health format=text" "$(cat "$ENGINE_CALLS")"
+	assert_same "$report" "$out"
+
+	engine_says "$report"
+	"$OPENSIM" diagnostics "My Grid" --refresh >/dev/null 2>&1
+	assert_same "GET /grids/My%20Grid/health format=text refresh=1" "$(cat "$ENGINE_CALLS")"
+
+	engine_says '{"type":"about:blank","title":"Not found","status":404,"detail":"There is no grid called '"'"'nothing'"'"'","code":"not-found"}'
+	out=$("$OPENSIM" diagnostics nothing 2>&1) && fail "a refusal ends in an error"
+	assert_contains "There is no grid called 'nothing'" "$out"
+
+	out=$("$OPENSIM" diagnostics 2>&1) && fail "no grid is a wrong use"
+	assert_contains "opensim diagnostics GRID [--refresh]" "$out"
 }
 
 function test_lists_the_pages_of_settings_without_one() {
