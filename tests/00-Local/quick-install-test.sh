@@ -875,3 +875,30 @@ STUB
 	assert_same '{"answers":{"existing":"in-place","restart":"yes"}}' "$(jq -c . "$ANSWERS_SEEN")"
 	assert_contains "In place   /opt/opensim, run by the kit" "$said"
 }
+
+function test_the_module_packages_the_grids_use_come_back_for_each_core() {
+	quick_install_load_library || return
+	local calls=$WORK/install-calls
+	OPENSIM_CORES_ROOT=$WORK/cores
+	W4OS_CONF=$WORK/w4os.conf
+	mkdir -p "$OPENSIM_CORES_ROOT/0.9.3.0/bin" "$OPENSIM_CORES_ROOT/unstable/bin" "$WORK/etc/grids/demo" "$WORK/etc/grids/other"
+	touch "$OPENSIM_CORES_ROOT/0.9.3.0/bin/OpenSim.dll" "$OPENSIM_CORES_ROOT/unstable/bin/OpenSim.dll"
+	printf '[Defaults]\nEtcRoot = %s\nEnabledModules = opensimsearch, gloebit\n' "$WORK/etc" >"$W4OS_CONF"
+	printf '[Grid]\nOptions = grid, robust, helpers, map-warp3d, profiles\n' >"$WORK/etc/grids/demo/demo.conf"
+	printf '[Grid]\nOptions = grid, robust\n' >"$WORK/etc/grids/other/other.conf"
+	install_packages() { printf 'install %s\n' "$*" >>"$calls"; }
+	# Installed already: opensimsearch of the release; the repository has no maptiles for unstable
+	package_installed() { [[ "$1" == opensim-0.9.3.0-opensimsearch ]]; }
+	package_available() { [[ "$1" != opensim-unstable-maptiles ]]; }
+	install_grid_modules
+	assert_equals "install opensim-0.9.3.0-gloebit opensim-0.9.3.0-maptiles opensim-unstable-opensimsearch opensim-unstable-gloebit" "$(cat "$calls")"
+}
+
+function test_a_machine_without_grids_gets_no_module_package() {
+	quick_install_load_library || return
+	local calls=$WORK/install-calls
+	W4OS_CONF=$WORK/none.conf
+	install_packages() { printf 'install %s\n' "$*" >>"$calls"; }
+	install_grid_modules
+	assert_file_not_exists "$calls"
+}

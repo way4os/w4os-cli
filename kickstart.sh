@@ -1429,6 +1429,40 @@ install_opensim_packages() {
 	install_packages "${OPENSIM_PACKAGES[@]}" || return $?
 	upgrade_suite || return $?
 	install_with_modules
+	install_grid_modules
+}
+
+# Whether a package is installed
+package_installed() {
+	dpkg-query -W -f '${db:Status-Abbrev}' "$1" 2>/dev/null | grep -q '^ii'
+}
+
+# Whether the package lists have a package
+package_available() {
+	LC_ALL=C apt-cache policy "$1" 2>/dev/null | awk '$1 == "Candidate:" && $2 != "(none)" { found = 1 } END { exit !found }'
+}
+
+# The module packages the grids of this machine use, for each core installed, that are not installed: the modules of the install
+# (EnabledModules of w4os.conf) and the 3D map of a grid (map-warp3d), as their setup installed them. A container made again over
+# the volumes of its grids gets them back.
+install_grid_modules() {
+	local conf=${W4OS_CONF:-/etc/w4os/w4os.conf} etc core version module package
+	local -a modules=() packages=()
+	[[ -r "$conf" ]] || return 0
+	etc=$(sed -n 's/^EtcRoot *= *//p' "$conf" | head -n 1)
+	read -r -a modules <<<"$(sed -n 's/^EnabledModules *= *//p' "$conf" | head -n 1 | tr ',' ' ')"
+	! grep -qsE '^Options *=.*(^|[ ,=])map-warp3d([ ,]|$)' "${etc:-/etc/opensim}"/grids/*/*.conf || modules+=(maptiles)
+	((${#modules[@]})) || return 0
+	for core in "$OPENSIM_CORES_ROOT"/*/bin; do
+		[[ -e "$core/OpenSim.dll" || -e "$core/OpenSim.exe" ]] || continue
+		version=$(basename "$(dirname "$core")")
+		for module in "${modules[@]}"; do
+			package=opensim-$version-$module
+			package_installed "$package" || ! package_available "$package" || packages+=("$package")
+		done
+	done
+	((${#packages[@]})) || return 0
+	PACKAGES_LABEL="Modules of the grids" install_packages "${packages[@]}"
 }
 
 # The packages of the suite installed, upgraded to the versions of their repository: a rerun is how a fix comes, the other packages of
