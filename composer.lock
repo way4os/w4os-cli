@@ -1744,7 +1744,7 @@
             "dist": {
                 "type": "path",
                 "url": "../opensim-rest-php",
-                "reference": "9b06d40f076bcabd606622140c124de6cf80e83c"
+                "reference": "80b4297e84471ad26516156a0ceda3902cd5adb6"
             },
             "require": {
                 "ext-curl": "*",
@@ -1796,7 +1796,7 @@
             "dist": {
                 "type": "path",
                 "url": "../opensim-engine",
-                "reference": "f352b62bc9030b6d9a502d2a7c30fb35aa9fb0ae"
+                "reference": "3a6bba884e9eaa776fa5889315a6ba2a2fd22cd2"
             },
             "require": {
                 "egulias/email-validator": "^4.0",
