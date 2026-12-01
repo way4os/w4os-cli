@@ -902,3 +902,54 @@ function test_a_machine_without_grids_gets_no_module_package() {
 	install_grid_modules
 	assert_file_not_exists "$calls"
 }
+
+function test_the_instances_of_a_running_service_start_once_their_runtime_is_there() {
+	quick_install_load_library || return
+	local calls=$WORK/calls
+	systemctl() { printf 'systemctl %s\n' "$*" >>"$calls"; }
+	run_step() { printf 'step %s\n' "$1" >>"$calls"; shift 2; "$@"; }
+	done_line() { :; }
+	as_root() { printf 'root %s\n' "$*" >>"$calls"; }
+	start_service_instances
+	assert_equals "systemctl is-active --quiet opensim.service
+step Instances
+root opensim start" "$(cat "$calls")"
+}
+
+function test_a_service_that_does_not_run_is_left_as_it_is() {
+	quick_install_load_library || return
+	local calls=$WORK/calls
+	systemctl() { printf 'systemctl %s\n' "$*" >>"$calls"; return 3; }
+	as_root() { printf 'root %s\n' "$*" >>"$calls"; }
+	start_service_instances
+	assert_equals "systemctl is-active --quiet opensim.service" "$(cat "$calls")"
+}
+
+function test_the_packages_install_starts_the_instances_after_the_runtime() {
+	quick_install_load_library || return
+	local calls=$WORK/calls
+	clone=
+	APT_SOURCE_DIR=
+	configure_package_sources() { :; }
+	install_opensim_packages() { printf 'packages\n' >>"$calls"; }
+	phase_dotnet() { printf 'dotnet\n' >>"$calls"; }
+	start_service_instances() { printf 'instances\n' >>"$calls"; }
+	end_installation() { printf 'end\n' >>"$calls"; }
+	uname() { printf 'Linux\n'; }
+	phase_opensim
+	unset -f uname
+	assert_equals "packages
+dotnet
+instances
+end" "$(cat "$calls")"
+}
+
+function test_an_instance_that_does_not_start_leaves_the_install_done() {
+	quick_install_load_library || return
+	systemctl() { return 0; }
+	run_step() { return 1; }
+	local said
+	said=$(start_service_instances 2>&1)
+	assert_successful_code "$?"
+	assert_contains "opensim status" "$said"
+}

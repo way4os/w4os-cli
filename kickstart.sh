@@ -1509,7 +1509,20 @@ phase_opensim() {
 	install_opensim_packages || die "could not install OpenSim packages"
 	# The runtime the cores installed target
 	[[ $(uname -s) != Linux ]] || phase_dotnet || die ".NET phase failed"
+	start_service_instances
 	end_installation
+}
+
+# The instances of the service started by the packages before their runtime was there (a machine made again over the files of its
+# grids), started now that it is: the ones that run are left as they are, a service that does not run too. One that does not start
+# leaves the install done: the status says which
+start_service_instances() {
+	systemctl is-active --quiet opensim.service 2>/dev/null || return 0
+	if RUN_STEP_SKIP=yes run_step "Instances" - as_root opensim start; then
+		done_line "Instances"
+	else
+		say "  opensim status: the instances that did not start"
+	fi
 }
 
 # The command line and the engine alone, without what they recommend: no core, no database server, no website
