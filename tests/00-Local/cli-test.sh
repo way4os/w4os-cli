@@ -332,9 +332,37 @@ INI
 		sleep 0.1
 	done
 	assert_exec "'$OPENSIM' rest tender_tern.welcome -- show version" --stdout-contains 'answer to show version'
+	# The answer alone: the log written meanwhile is not printed
+	assert_not_contains 'GETASSET' "$("$OPENSIM" rest tender_tern.welcome -- show version 2>&1)"
 	assert_exec "'$OPENSIM' rest nowhere -- show version" --exit 1 --stderr-contains 'nowhere'
 	kill "$CONSOLE_PID" 2>/dev/null || true
 	CONSOLE_PID=
+}
+
+function test_rest_runs_the_lines_of_the_standard_input_in_one_session_a_question_answered_by_the_next() {
+	local port
+	port=$(php -r '$socket = stream_socket_server("tcp://127.0.0.1:0"); echo substr(strrchr(stream_socket_get_name($socket, false), ":"), 1); fclose($socket);')
+	cat >"$WORK/etc/opensim/opensim.d/tender_tern.welcome.ini" <<INI
+[Network]
+http_listener_port = 9000
+console_port = $port
+ConsoleUser = admin
+ConsolePass = secret
+INI
+	rm -f "$(php -r 'echo sys_get_temp_dir();')/rest-console-fixture-question"
+	php -S "127.0.0.1:$port" "$(dirname "$OPENSIM")/../tests/fixtures/rest-console.php" >"$WORK/console-server.log" 2>&1 &
+	CONSOLE_PID=$!
+	for _ in {1..50}; do
+		if php -r '$socket = @fsockopen("127.0.0.1", (int) $argv[1], $errno, $error, 0.1); if ($socket) fclose($socket); exit($socket ? 0 : 1);' "$port"; then break; fi
+		sleep 0.1
+	done
+	local out
+	out=$(printf 'change region OSCC26\ndelete object name --regex "^OSCC26 neo-deco"\ny\nload xml2 /tmp/booth.xml\n' | "$OPENSIM" rest tender_tern.welcome --wait 2 - 2>&1)
+	kill "$CONSOLE_PID" 2>/dev/null || true
+	CONSOLE_PID=
+	assert_equals 'answer to change region OSCC26
+Deleted 2 objects
+answer to load xml2 /tmp/booth.xml' "$out"
 }
 
 function test_rest_keeps_the_password_of_the_environment_for_the_system_user() {

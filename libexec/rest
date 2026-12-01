@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # opensim rest: use the remote OpenSim console client.
 
-USAGE='opensim rest INSTANCE -- COMMAND
+USAGE='opensim rest INSTANCE [--wait SECONDS] (-- COMMAND | -)
        opensim rest --url http://HOST:PORT --user USER (-- COMMAND | - | --repl)'
-HELP="Run the opensim-rest-php console client. With an instance, the command goes to its remote console, at the address and with the account of its config. Else the password is read from OPENSIM_REST_PASSWORD."
+HELP="Run the opensim-rest-php console client. With an instance, the command goes to its remote console, at the address and with the account of its config; with -, the lines of the standard input, in one session: each a command, or the answer to the question the line before asked (delete object, then y). It prints what the commands answer, never the log of the instance. --wait: how long each line may take before the next one, in seconds (5 by default; the next line is sent as soon as the console is ready again). Else the password is read from OPENSIM_REST_PASSWORD."
 
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")")/../src/lib/common"
 
