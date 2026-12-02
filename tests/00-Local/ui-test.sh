@@ -132,6 +132,17 @@ function test_a_menu_without_a_text_is_answered() {
 	assert_same "--menu" "$(cat "$DIALOG_LOG")"
 }
 
+function test_a_menu_with_a_long_text_is_tall_enough_for_all_its_entries() {
+	local choice= height
+	local text="No web server: neither Caddy nor Apache is installed. The website can be set up later, once one of them is."
+
+	ui_menu choice "Website not installed" "$text" retry retry "Retry" skip "Skip: set up the website later"
+
+	# Two entries, the frame, and the text wrapped to two lines at a width of 60
+	height=$(sed -E 's/.*--menu .* ([0-9]+) ([0-9]+) 2 retry .*/\1/' "$WORK/args")
+	assert_same "10" "$height"
+}
+
 function test_a_review_with_a_button_of_its_own_says_when_it_is_pressed() {
 	FE_EXTRA="Show passwords"
 	export DIALOG_EXIT=2

@@ -151,12 +151,12 @@ ui_menu() {
 	fe_choose_ui
 	if [[ $FE_UI == dialog ]]; then
 		# The size is given: a menu height of 0 shows one line on some builds, and the tags repeat the labels
-		# Its text takes a line even when it has none (dialog refuses an empty one)
-		height=$((${#keys[@]} + 6 + $(fe_lines "${text:- }")))
 		# Wide enough for its longest entry, never wider than the other panels
 		local width=60 label
 		for label in "${labels[@]}"; do ((${#label} + 10 <= width)) || width=$((${#label} + 10)); done
 		((width <= 78)) || width=78
+		# Its text takes a line even when it has none (dialog refuses an empty one), and a long line as many as it wraps to
+		height=$((${#keys[@]} + 6 + $(fe_lines "${text:- }" $((width - 4)))))
 		fe_dialog "$title" ${default:+--default-item "$default"} --no-tags --menu "${text:- }" "$height" "$width" "${#keys[@]}" "${items[@]}" || return $?
 	else
 		# As a form: its title, its text, its entries, then a short prompt
@@ -185,9 +185,13 @@ ui_menu() {
 	return $status
 }
 
-# The number of lines of a text, 0 for none
-fe_lines() {
-	[[ -z "$1" ]] && echo 0 || grep -c '' <<<"$1"
+# The number of lines of a text, 0 for none; with a WIDTH, the lines it wraps to at that width
+fe_lines() { # text [width]
+	[[ -z "$1" ]] && { echo 0; return; }
+	[[ -n "${2:-}" ]] || { grep -c '' <<<"$1"; return; }
+	local line count=0
+	while IFS= read -r line; do count=$((count + (${#line} + $2 - 1) / $2)); ((${#line})) || count=$((count + 1)); done <<<"$1"
+	echo "$count"
 }
 
 # ui_form "Title" "Text" NAME...: all the questions at once. (The locals are named so that they cannot hide a variable of a form.)
@@ -318,7 +322,7 @@ ui_form_list() {
 		done
 		_u_status=0
 		FE_OK=Change FE_CANCEL=$_u_back FE_EXTRA=$_u_next fe_dialog "$_u_title" --hline "Enter: change, Tab: buttons" --item-help --no-tags \
-			${_u_current:+--default-item "$_u_current"} --menu "${_u_text:- }" "$((${#_u_names[@]} + 8 + $(fe_lines "$_u_text")))" 78 "${#_u_names[@]}" "${_u_items[@]}" || _u_status=$?
+			${_u_current:+--default-item "$_u_current"} --menu "${_u_text:- }" "$((${#_u_names[@]} + 8 + $(fe_lines "$_u_text" 74)))" 78 "${#_u_names[@]}" "${_u_items[@]}" || _u_status=$?
 		case $_u_status in
 		0) ;;
 		3) return 0 ;;
@@ -362,7 +366,7 @@ ui_checks() {
 		for _u_n in "${_u_names[@]}"; do
 			_u_items+=("$_u_n" "${LABEL[$_u_n]}" "$([[ ${!_u_n} == yes ]] && echo on || echo off)")
 		done
-		fe_dialog "$_u_title" --no-tags --separate-output --checklist "${_u_text:- }" "$((${#_u_names[@]} + 8 + $(fe_lines "$_u_text")))" 50 "${#_u_names[@]}" "${_u_items[@]}" || return $?
+		fe_dialog "$_u_title" --no-tags --separate-output --checklist "${_u_text:- }" "$((${#_u_names[@]} + 8 + $(fe_lines "$_u_text" 46)))" 50 "${#_u_names[@]}" "${_u_items[@]}" || return $?
 		_u_picked=$'\n'$FE_ANSWER$'\n'
 		for _u_n in "${_u_names[@]}"; do
 			[[ $_u_picked == *$'\n'"$_u_n"$'\n'* ]] && printf -v "$_u_n" yes || printf -v "$_u_n" no
@@ -430,7 +434,7 @@ ui_review() {
 		_u_rows_max=$(stty size <"$FE_TTY" 2>/dev/null | cut -d' ' -f1)
 		[[ "$_u_rows_max" =~ ^[0-9]+$ ]] && ((_u_rows_max >= 15)) || _u_rows_max=24
 		_u_lines=$((${#_u_items[@]} / 2))
-		_u_above=$(fe_lines "$_u_text_above")
+		_u_above=$(fe_lines "$_u_text_above" 74)
 		_u_height=$((_u_lines + 7 + _u_above > _u_rows_max - 2 ? _u_rows_max - 2 : _u_lines + 7 + _u_above))
 		while :; do
 			_u_status=0

@@ -665,6 +665,7 @@ function test_a_step_of_root_is_run_by_its_name_only_any_other_refused() {
 	assert_contains "unknown step rm-rf: refused" "$(request 2 .answers.error_text)"
 	assert_equals failed "$(request 3 .button)"
 	assert_contains "not a starter of the pre-existing install: /etc/passwd" "$(request 3 .answers.error_text)"
+	assert_not_contains "[ERROR]" "$(request 3 .answers.error_text)"
 	assert_equals next "$(request 4 .button)"
 	assert_file_exists "$starter.w4os-disabled"
 }

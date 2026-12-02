@@ -533,7 +533,8 @@ while :; do
 			((step_status != 0)) || [[ -z "$done_said" ]] || printf '✓ %s\n' "$done_said" >&3
 			if ((step_status != 0)); then
 				button=failed
-				answers=$(jq -cn --arg text "$(tail -n 3 <<<"$step_said")" '{error_text: $text}')
+				# The problem alone, without the name of the command and its [ERROR] mark
+				answers=$(jq -cn --arg text "$(tail -n 3 <<<"$step_said" | sed -E 's/^[^ :]+: \[ERROR\] //')" '{error_text: $text}')
 			fi
 		else
 			stage=$(jq -r '"[\(.step.number)/\(.step.count)] \(.step.label)"' <<<"$screen")

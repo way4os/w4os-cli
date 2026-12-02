@@ -153,7 +153,7 @@ install_site() { # grid [edit: the files of the sites of Apache may be given the
 	name=$(jq -r '.data.attributes.name // empty' <<<"$detail")
 	[[ -n "$address" ]] || die "$grid has no Quick Start website: its setup did not choose one."$'\n'"opensim web $grid site --install --address URL"
 	site_found || die "w4os-site is not installed."$'\n'"sudo apt install w4os-site"
-	server=$(web_server) || die "no Caddy nor Apache on this machine: the Quick Start website is put beside a site of one of them"
+	server=$(web_server) || die "No web server found: Caddy with ${OPENSIM_CADDY_ETC:-/etc/caddy}/Caddyfile, or Apache with ${OPENSIM_APACHE_ETC:-/etc/apache2}/conf-available."
 	host=$(sed -E 's#^([a-z]+://[^/:]+).*#\1#' <<<"$address")
 	prefix=$(sed -E 's#^[a-z]+://[^/]+##; s#/$##' <<<"$address")
 	# Apache, a website under a path of its own: one line in each site that serves the host, never without its yes. At the root
