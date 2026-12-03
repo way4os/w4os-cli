@@ -1,5 +1,7 @@
 ## Changelog
 
+### Unreleased
+
 ### 3.0.0-beta.16
 
 - fix (packaging): requires opensim-rest-php 1.1.5, its console answers without the log lines nor the scrollback
