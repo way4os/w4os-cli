@@ -1,6 +1,6 @@
 ## Changelog
 
-### Unreleased
+### 3.0.0-beta.16
 
 - fix (packaging): requires opensim-rest-php 1.1.5, its console answers without the log lines nor the scrollback
 - new (lifecycle): `opensim start|stop|restart GRID --simulators` for the simulators of a grid alone, `--full` for the whole grid
