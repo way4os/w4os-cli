@@ -62,12 +62,15 @@ function test_region_set_and_remove_take_a_grid_then_a_region_of_it() {
 }
 
 function test_simulator_add_takes_a_grid_then_a_name_to_give_then_its_options() {
-	assert_same "add" "$(offered simulator '')"
+	assert_same "add console-handover" "$(offered simulator '')"
 	assert_same "other tender_tern" "$(offered simulator add '')"
 	assert_same "" "$(offered simulator add tender_tern '')"
 	assert_contains "--region" "$(offered simulator add tender_tern North '')"
 	assert_contains "--owner" "$(offered simulator add tender_tern North --region Garden --)"
 	assert_not_contains "--region" "$(offered simulator add tender_tern North --region Garden --)"
+	# The console given to the grid of another machine: the instances of this machine, then its option
+	assert_contains "tender_tern.welcome" "$(offered simulator console-handover '')"
+	assert_same "--grid-api" "$(offered simulator console-handover tender_tern.welcome --)"
 }
 
 function test_the_commands_of_the_instances_take_instances() {

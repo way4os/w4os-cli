@@ -4,7 +4,7 @@
 # written with --apply only.
 
 USAGE='opensim import FILE [--apply]
-       opensim import --simulator FILE [--simulator FILE...] GRID [--name "SIMULATOR NAME"] [--core DIR] [--no-scripts] [--apply]
+       opensim import --simulator FILE [--simulator FILE...] GRID [--name "SIMULATOR NAME"] [--core DIR] [--no-scripts] [--grid-api URL] [--apply]
        opensim import --grid-settings FILE GRID [--apply]
        opensim import --accounts FILE GRID [--format csv|json|yaml] [--keep-going] [--create-groups] [--result FILE] [--apply]
        opensim import --accounts FILE --robust FILE [--format csv|json|yaml] [--keep-going] [--create-groups] [--result FILE] [--apply]
@@ -19,6 +19,9 @@ HELP="Applies a setup file (JSON or YAML: the simulators of a grid of this machi
   --name NAME       its name in the grid, when it is not the one of its config (one simulator only)
   --core DIR        the core it runs with, when it is not the one of the grid (one simulator only)
   --no-scripts      do not copy the state of its scripts (every script starts again from the beginning)
+  --grid-api URL    a grid of another machine: the address of its engine API (http://host:port/api, else OPENSIM_GRID_API);
+                    once written, the console of each simulator (its own port, user and password) is given to that engine,
+                    with a key of it (OPENSIM_GRID_API_KEY, else asked; opensim api-key create on the machine of the grid)
   --grid-settings FILE
                     the OpenSim.ini of a grid of another install: the settings of its options (search, economy and Gloebit,
                     offline messages, profiles, groups), with the files it includes, come into the OpenSim.ini of GRID, where
@@ -50,7 +53,7 @@ HELP="Applies a setup file (JSON or YAML: the simulators of a grid of this machi
 
 source "$(dirname "$(realpath "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")")/../src/lib/common"
 
-files=() grid= name= core= mode=plan scripts=true settings= accounts= format= keep=false creategroups=false robust= nick= gridname= site= switch=false inplace=false forget=false copydata=false
+files=() gridapi= grid= name= core= mode=plan scripts=true settings= accounts= format= keep=false creategroups=false robust= nick= gridname= site= switch=false inplace=false forget=false copydata=false
 while (($#)); do
 	case "$1" in
 	--accounts)
@@ -119,6 +122,12 @@ while (($#)); do
 		shift 2
 		;;
 	--core=*) core=${1#*=}; shift ;;
+	--grid-api)
+		(($# > 1)) || die "--grid-api requires the address of the engine API of the grid"
+		gridapi=$2
+		shift 2
+		;;
+	--grid-api=*) gridapi=${1#*=}; shift ;;
 	--apply) mode=apply; shift ;;
 	--no-scripts) scripts=false; shift ;;
 	-*) usage_error "unknown option $1" ;;
@@ -326,4 +335,13 @@ jq -r '
 		(.reminders[] | "- \(said)")
 	end' <<<"$reply"
 # Several simulators that cannot be written together end in an error
-jq -e '(.data.attributes.problems // {}) | length == 0' <<<"$reply" >/dev/null
+jq -e '(.data.attributes.problems // {}) | length == 0' <<<"$reply" >/dev/null || exit 1
+# Written into a grid of another machine: the console of each simulator given to the engine of that grid, in the same run
+if jq -e '.data.attributes.applied' <<<"$reply" >/dev/null; then
+	nick=$(jq -r '.data.attributes | (.grid // .steps[0].grid)' <<<"$reply")
+	if [[ "$(engine GET "/grids/$nick" </dev/null 2>/dev/null | jq -r '.data.attributes.remote // false' 2>/dev/null)" == true ]]; then
+		say ""
+		mapfile -t slugs < <(jq -r '.data.attributes | if .steps then .steps[].slug else .slug end' <<<"$reply")
+		console_handover "$gridapi" "${slugs[@]}" || true
+	fi
+fi

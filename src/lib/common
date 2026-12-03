@@ -127,6 +127,46 @@ as_system_user() {
 	fi
 }
 
+# The console of simulators of this machine given to the engine of their grid, on another machine (POST /simulators/{id}/console-handover):
+# its API at GRID_API (--grid-api, else OPENSIM_GRID_API), a key of it from OPENSIM_GRID_API_KEY, else asked at the terminal, never on
+# the command line. Without them, says how to give them later. The password and the key are never shown. Status 1 when one was not given.
+console_handover() { # grid_api slug...
+	local api=${1:-${OPENSIM_GRID_API:-}} key=${OPENSIM_GRID_API_KEY:-} slug reply status=0
+	shift
+	(($#)) || return 0
+	local later="opensim simulator console-handover $* --grid-api ${api:-http://GRID_HOST:PORT/api}"
+	if [[ -z "$api" ]]; then
+		say "The engine of the grid cannot reach the console of $* yet: give it with the address of its API and one of its keys."
+		say "  On the machine of the grid: opensim api-key create $1   (and opensim web GRID api, for the address)"
+		say "  Here: $later   (the key is asked, or OPENSIM_GRID_API_KEY)"
+		return 1
+	fi
+	if [[ -z "$key" && -t 0 && -r /dev/tty && -w /dev/tty ]]; then
+		printf 'A key of the engine API of the grid (%s), to give it the console of %s (empty: later): ' "$api" "$*" >/dev/tty
+		read -rs key </dev/tty
+		echo >/dev/tty
+	fi
+	if [[ -z "$key" ]]; then
+		say "The engine of the grid cannot reach the console of $* yet: no key of its API was given."
+		say "  On the machine of the grid: opensim api-key create $1"
+		say "  Here: $later   (the key is asked, or OPENSIM_GRID_API_KEY)"
+		return 1
+	fi
+	for slug in "$@"; do
+		reply=$(jq -cn --arg api "$api" --arg key "$key" '{data: {type: "console-handovers", attributes: {api: $api, key: $key}}}' |
+			engine POST "/simulators/$slug/console-handover" --data=-) || true
+		if jq -e '.data.attributes' <<<"$reply" >/dev/null 2>&1; then
+			jq -r '.data.attributes | "Console of \(.simulator) given to the engine of the grid \(.grid): \(.host):\(.port), user \(.user)" +
+				(if .reachable then ", reached" else "; not reached yet (the simulator is stopped, or its console port is closed to the grid server)" end)' <<<"$reply"
+		else
+			error "the console of $slug was not given to the grid: $(jq -r '.detail // .title // "the engine did not answer"' <<<"$reply" 2>/dev/null || printf '%s' "$reply")"
+			say "  Again: opensim simulator console-handover $slug --grid-api $api" >&2
+			status=1
+		fi
+	done
+	return "$status"
+}
+
 # The accounts of a list: the list read as its caller and sent to the import (run as the user of the instances), the result, with the
 # passwords made, kept for the caller only (mode 600)
 import_accounts() {
