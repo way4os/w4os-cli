@@ -91,6 +91,18 @@ API
 		--stdout-not-contains 'export '
 }
 
+function test_a_command_leaves_the_files_of_the_home_of_its_caller_alone() {
+	# sudo -E keeps the HOME of the caller (/root), which the user of the command may not write
+	touch "$WORK/.opensim.lock" "$WORK/.simulator.lock"
+
+	local out
+	out=$("$OPENSIM" simulator --help 2>&1)
+
+	assert_file_exists "$WORK/.opensim.lock"
+	assert_file_exists "$WORK/.simulator.lock"
+	assert_not_contains ".lock" "$out"
+}
+
 function test_layout_rejects_unsupported_format() {
 	assert_exec "'$OPENSIM' --layout --format=json" --exit 1 --stderr-contains '--layout requires --format=env'
 }

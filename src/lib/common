@@ -13,6 +13,8 @@ _helpers="$CLI_ROOT/vendor/magicoli/bash-tools/bin/bash-helpers"
 	printf '%s\n' "${0##*/}: bash-tools is not installed." "cd $CLI_ROOT && composer install" >&2
 	exit 1
 }
+# bash-helpers removes LOCK at exit, by default in the HOME of the caller (/root under sudo -E): none is taken here, a temporary path
+LOCK="${TMPDIR:-/tmp}/opensim.$$.lock"
 # shellcheck disable=SC1090
 source "$_helpers"
 unset _helpers
